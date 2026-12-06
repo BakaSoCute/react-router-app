@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "~/components/ui";
 import s from "./dashboard.module.css";
 
 export type DashboardNavItem = {
@@ -28,6 +29,7 @@ export function DashboardLayout({
 }: Props) {
   return (
     <div className={s.layout}>
+      {/* ── Desktop sidebar ── */}
       <aside className={s.sidebar}>
         <div className={s.sidebarHead}>
           <h1 className={s.sidebarTitle}>{title}</h1>
@@ -52,9 +54,28 @@ export function DashboardLayout({
         </nav>
       </aside>
 
-      <div className={s.content}>
-        <div className={s.contentInner}>{children}</div>
+      {/* ── Mobile horizontal scrollable tab bar ── */}
+      <div className={s.tabBar} role="tablist" aria-label="Разделы панели">
+        {nav.map((item) => (
+          <Button
+            key={item.id}
+            variant="ghost"
+            size="sm"
+            icon={item.icon}
+            className={activeId === item.id ? s.tabActive : undefined}
+            onClick={() => onNavigate(item.id)}
+            role="tab"
+            aria-selected={activeId === item.id}
+          >
+            {item.label}
+          </Button>
+        ))}
       </div>
+
+      {/* ── Content area — target for skip-link ── */}
+      <main id="main-content" className={s.content}>
+        <div className={s.contentInner}>{children}</div>
+      </main>
     </div>
   );
 }

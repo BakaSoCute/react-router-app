@@ -7,6 +7,15 @@ import {
   useGetAdminChannelsQuery,
   useGetAdminMeQuery,
 } from "~/api/api";
+import {
+  Button,
+  Field,
+  Input,
+  Badge,
+  Code,
+  useConfirm,
+  useToast,
+} from "~/components/ui";
 import s from "./admin.module.css";
 
 function pickError(error: unknown): string {
@@ -43,6 +52,9 @@ export function AdminChannelsPage() {
   const [banReasons, setBanReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const confirm = useConfirm();
+  const toast = useToast();
+
   const anyBusy =
     disconnectState.isLoading || banState.isLoading || unbanState.isLoading || Boolean(busyId);
 
@@ -59,13 +71,19 @@ export function AdminChannelsPage() {
   }
 
   const handleDisconnect = async (channelId: string) => {
-    if (!window.confirm(`Отключить бота от канала ${channelId}?`)) return;
+    const ok = await confirm({
+      title: "Отключение бота",
+      message: `Отключить бота от канала ${channelId}?`,
+      danger: true,
+    });
+    if (!ok) return;
     setBusyId(channelId);
     try {
       await disconnect({ channelId }).unwrap();
+      toast("Бот отключён от канала", "success");
       await refetch();
     } catch {
-      /* RTK */
+      toast("Ошибка при отключении бота", "error");
     } finally {
       setBusyId(null);
     }
@@ -73,15 +91,16 @@ export function AdminChannelsPage() {
 
   const handleBan = async (channelId: string) => {
     const reason = banReasons[channelId]?.trim() || undefined;
-    if (
-      !window.confirm(
-        `Забанить канал ${channelId}? Бот будет отключён и не сможет подключиться снова.`
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: "Бан канала",
+      message: `Забанить канал ${channelId}? Бот будет отключён и не сможет подключиться снова.`,
+      danger: true,
+    });
+    if (!ok) return;
     setBusyId(channelId);
     try {
       await ban({ channelId, reason }).unwrap();
+      toast("Канал забанен", "success");
       setBanReasons((prev) => {
         const next = { ...prev };
         delete next[channelId];
@@ -89,20 +108,26 @@ export function AdminChannelsPage() {
       });
       await refetch();
     } catch {
-      /* RTK */
+      toast("Ошибка при бане канала", "error");
     } finally {
       setBusyId(null);
     }
   };
 
   const handleUnban = async (channelId: string) => {
-    if (!window.confirm(`Снять бан с канала ${channelId}?`)) return;
+    const ok = await confirm({
+      title: "Снятие бана",
+      message: `Снять бан с канала ${channelId}?`,
+      danger: false,
+    });
+    if (!ok) return;
     setBusyId(channelId);
     try {
       await unban({ channelId }).unwrap();
+      toast("Бан снят с канала", "success");
       await refetch();
     } catch {
-      /* RTK */
+      toast("Ошибка при снятии бана", "error");
     } finally {
       setBusyId(null);
     }
@@ -112,8 +137,8 @@ export function AdminChannelsPage() {
     <div className={s.wrap}>
       <h1 className={s.title}>Админ-панель</h1>
       <p className={s.lead}>
-        Управление каналами, подключёнными к боту. Отключение снимает подписку EventSub на сервере; роль
-        модератора на Twitch может остаться — её снимает владелец канала вручную.
+        Управление каналами, подключёнными к боту. Отключение снимает подписку EventSub на
+        сервере; роль модератора на Twitch может остаться — её снимает владелец канала вручную.
       </p>
 
       {isLoading && !data ? (
@@ -144,15 +169,22 @@ export function AdminChannelsPage() {
                   <tr key={ch.channelId}>
                     <td>{ch.login ? `@${ch.login}` : "—"}</td>
                     <td>
-                      <code className={s.code}>{ch.channelId}</code>
+                      <Code>{ch.channelId}</Code>
                     </td>
-                    <td>{ch.subscribed ? <span className={s.badgeOk}>да</span> : "нет"}</td>
+                    <td>
+                      {ch.subscribed ? (
+                        <Badge tone="success">да</Badge>
+                      ) : (
+                        "нет"
+                      )}
+                    </td>
                     <td>{ch.subscribed && ch.streamLive ? "live" : "—"}</td>
                     <td>
                       {ch.banned ? (
-                        <span className={s.badgeBanned} title={ch.banReason ?? undefined}>
-                          да
-                          {ch.banReason ? ` · ${ch.banReason}` : ""}
+                        <span title={ch.banReason ?? undefined}>
+                          <Badge tone="danger">
+                            да{ch.banReason ? ` · ${ch.banReason}` : ""}
+                          </Badge>
                         </span>
                       ) : (
                         "нет"
@@ -161,48 +193,49 @@ export function AdminChannelsPage() {
                     <td>
                       <div className={s.actions}>
                         {ch.subscribed && !ch.banned && (
-                          <button
-                            type="button"
-                            className={s.btn}
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             disabled={rowBusy}
                             onClick={() => void handleDisconnect(ch.channelId)}
                           >
                             Отключить
-                          </button>
+                          </Button>
                         )}
                         {!ch.banned ? (
                           <>
-                            <input
-                              className={s.banInput}
-                              type="text"
-                              placeholder="Причина бана (необяз.)"
-                              value={banReasons[ch.channelId] ?? ""}
-                              disabled={rowBusy}
-                              onChange={(e) =>
-                                setBanReasons((prev) => ({
-                                  ...prev,
-                                  [ch.channelId]: e.target.value,
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className={`${s.btn} ${s.btnDanger}`}
+                            <Field label="Причина" className={s.banField}>
+                              <Input
+                                className={s.banInput}
+                                placeholder="необязательно"
+                                value={banReasons[ch.channelId] ?? ""}
+                                disabled={rowBusy}
+                                onChange={(e) =>
+                                  setBanReasons((prev) => ({
+                                    ...prev,
+                                    [ch.channelId]: e.target.value,
+                                  }))
+                                }
+                              />
+                            </Field>
+                            <Button
+                              variant="danger"
+                              size="sm"
                               disabled={rowBusy}
                               onClick={() => void handleBan(ch.channelId)}
                             >
                               Забанить
-                            </button>
+                            </Button>
                           </>
                         ) : (
-                          <button
-                            type="button"
-                            className={`${s.btn} ${s.btnWarn}`}
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             disabled={rowBusy}
                             onClick={() => void handleUnban(ch.channelId)}
                           >
                             Разбанить
-                          </button>
+                          </Button>
                         )}
                       </div>
                       {ch.banned && ch.bannedAt ? (

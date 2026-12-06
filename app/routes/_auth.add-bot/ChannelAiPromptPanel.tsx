@@ -6,6 +6,7 @@ import {
 } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
 import { useDebouncedValue } from "~/hooks/useDebouncedValue";
+import { Alert, Panel, Textarea } from "~/components/ui";
 import s from "./ChannelAiPromptPanel.module.css";
 
 type Props = {
@@ -80,33 +81,33 @@ export function ChannelAiPromptPanel({ channelId, subscribed }: Props) {
     }
   }, [draft, debouncedDraft]);
 
+  // --- not subscribed ---
   if (!subscribed) {
     return (
-      <section className={s.panel} aria-label="Промт для ИИ">
-        <h2 className={s.title}>Дополнительный промт для бота</h2>
-        <p className={s.muted}>
-          После подключения бота к каналу здесь можно задать дополнительные правила поведения для этого канала (они
-          добавляются к базовому промту бота). Влияет только на ответы через @TsundereChanAI
-        </p>
-      </section>
+      <Panel
+        title="Дополнительный промт для бота"
+        description="После подключения бота к каналу здесь можно задать дополнительные правила поведения для этого канала (они добавляются к базовому промту бота). Влияет только на ответы через @TsundereChanAI"
+      />
     );
   }
 
+  // --- loading ---
   if (isLoading && !data) {
     return <PanelSkeleton title="Дополнительный промт для бота" rows={6} />;
   }
 
+  // --- error loading ---
   if (isError || !data?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Дополнительный промт для бота</h2>
-        <p className={s.err} role="alert">
+      <Panel title="Дополнительный промт для бота">
+        <Alert tone="danger" live>
           {pickFetchError(error)}
-        </p>
-      </section>
+        </Alert>
+      </Panel>
     );
   }
 
+  // --- main ---
   const statusLabel =
     saveState === "pending"
       ? "Изменения…"
@@ -119,20 +120,23 @@ export function ChannelAiPromptPanel({ channelId, subscribed }: Props) {
             : null;
 
   return (
-    <section className={s.panel} aria-label="Промт для ИИ">
-      <h2 className={s.title}>Дополнительный промт для бота</h2>
-      <p className={s.lead}>
-        Текст ниже добавляется к настройкам бота <strong>только для выбранного канала</strong> и действует без
-        перезапуска бота. Это не замена базовому характеру и правилам Twitch — формулируйте дополнительный тон, темы
-        стрима, табу-слова и т.п. Оставьте поле пустым — автосохранение сбросит промт. Влияет только на ответы через
-        @TsundereChanAI
-      </p>
-      <textarea
-        className={s.textarea}
+    <Panel
+      title="Дополнительный промт для бота"
+      description={
+        <>
+          Текст ниже добавляется к настройкам бота <strong>только для выбранного канала</strong> и действует без
+          перезапуска бота. Это не замена базовому характеру и правилам Twitch — формулируйте дополнительный тон, темы
+          стрима, табу-слова и т.п. Оставьте поле пустым — автосохранение сбросит промт. Влияет только на ответы через
+          @TsundereChanAI
+        </>
+      }
+    >
+      <Textarea
         value={draft}
         maxLength={CHANNEL_AI_PROMPT_MAX_CHARS}
         onChange={(e) => setDraft(e.target.value)}
         spellCheck
+        mono={false}
         aria-label="Дополнительный промт канала"
       />
       <div className={s.metaRow}>
@@ -142,15 +146,13 @@ export function ChannelAiPromptPanel({ channelId, subscribed }: Props) {
         </p>
       </div>
       {saveState === "error" && patchState.error ? (
-        <p className={s.err} role="alert">
+        <Alert tone="danger" live>
           {pickFetchError(patchState.error)}
-        </p>
+        </Alert>
       ) : null}
       {saveState === "saved" && draft === savedPrompt ? (
-        <p className={s.ok} role="status">
-          Следующие ответы бота уже учитывают этот текст.
-        </p>
+        <Alert tone="success">Следующие ответы бота уже учитывают этот текст.</Alert>
       ) : null}
-    </section>
+    </Panel>
   );
 }

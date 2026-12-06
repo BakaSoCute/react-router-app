@@ -12,6 +12,19 @@ import {
   useRemoveBlockedUserMutation,
 } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
+import {
+  Button,
+  Panel,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  Switch,
+  Badge,
+  Alert,
+  EmptyState,
+  useToast,
+} from "~/components/ui";
 import s from "./ModerationPanel.module.css";
 
 type Props = {
@@ -81,7 +94,16 @@ function actionLabel(action: string): string {
   return action;
 }
 
+function actionBadgeTone(action: string): "warning" | "danger" | "success" | "neutral" {
+  if (action === "timeout") return "warning";
+  if (action === "block") return "danger";
+  if (action === "unblock") return "success";
+  return "neutral";
+}
+
 export function ModerationPanel({ channelId, subscribed }: Props) {
+  const toast = useToast();
+
   const { data: settings, isLoading: settingsLoading, error: settingsError } =
     useGetModerationSettingsQuery(channelId, { skip: !channelId || !subscribed });
   const { data: modulesData } = useGetChatModulesQuery(channelId, {
@@ -122,10 +144,7 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
 
   if (!subscribed) {
     return (
-      <section className={s.panel} aria-label="Модерация">
-        <h2 className={s.title}>Модерация</h2>
-        <p className={s.lead}>Подключите бота к каналу, чтобы настраивать модерацию.</p>
-      </section>
+      <Panel title="Модерация" description="Подключите бота к каналу, чтобы настраивать модерацию." />
     );
   }
 
@@ -135,14 +154,13 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
 
   if (settingsError || !settings?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Модерация</h2>
-        <p className={s.errorBox}>{pickFetchError(settingsError)}</p>
-      </section>
+      <Panel title="Модерация">
+        <Alert tone="danger" live>{pickFetchError(settingsError)}</Alert>
+      </Panel>
     );
   }
 
-  async function saveSettings(patch: Parameters<typeof patchSettings>[0]) {
+  async function saveSettings(patch: Omit<Parameters<typeof patchSettings>[0], "channelId">) {
     setFormErr(null);
     try {
       await patchSettings({ channelId, ...patch }).unwrap();
@@ -180,6 +198,7 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
       }).unwrap();
       setBlockLogin("");
       setBlockReason("");
+      toast("Пользователь заблокирован", "success");
     } catch (err) {
       setFormErr(pickFetchError(err));
     }
@@ -189,6 +208,7 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
     setFormErr(null);
     try {
       await removeBlocked({ channelId, userId }).unwrap();
+      toast("Пользователь разблокирован", "success");
     } catch (err) {
       setFormErr(pickFetchError(err));
     }
@@ -204,35 +224,22 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
   }
 
   return (
-    <section className={s.panel} aria-label="Модерация">
-      <h2 className={s.title}>Модерация</h2>
-      <p className={s.lead}>
-        ИИ-таймауты срабатывают при обращении к боту через <code className={s.code}>@TsundereChanAI</code>.
-        Заблокированные пользователи не могут вызывать бота (команды, клипы, таймеры, @mention).
-      </p>
-
+    <Panel
+      title="Модерация"
+      description="ИИ-таймауты срабатывают при обращении к боту. Заблокированные пользователи не могут вызывать бота (команды, клипы, таймеры, @mention)."
+    >
       <h3 className={s.sectionTitle}>ИИ-модерация (таймауты)</h3>
-      <div className={s.form}>
-        <div className={s.rowInline}>
-          <span className={s.label}>ИИ-таймауты через Twitch</span>
-          <button
-            type="button"
-            className={`${s.toggle} ${aiModerationEnabled ? s.toggleOn : s.toggleOff}`}
-            disabled={busy}
-            aria-pressed={aiModerationEnabled}
-            onClick={() => void toggleAiModeration()}
-          >
-            {aiModerationEnabled ? "Включено" : "Выключено"}
-          </button>
-        </div>
 
-        <div className={s.field}>
-          <label className={s.label} htmlFor="mod-default-timeout">
-            Таймаут по умолчанию
-          </label>
-          <select
-            id="mod-default-timeout"
-            className={s.select}
+      <div className={s.fieldGroup}>
+        <Switch
+          checked={aiModerationEnabled}
+          onChange={() => void toggleAiModeration()}
+          label="ИИ-таймауты через Twitch"
+          disabled={busy}
+        />
+
+        <Field label="Таймаут по умолчанию">
+          <Select
             value={settings.defaultTimeoutSeconds}
             disabled={busy}
             onChange={(e) =>
@@ -240,20 +247,13 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
             }
           >
             {TIMEOUT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+              <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div className={s.field}>
-          <label className={s.label} htmlFor="mod-cooldown">
-            Кулдаун на одного пользователя
-          </label>
-          <select
-            id="mod-cooldown"
-            className={s.select}
+        <Field label="Кулдаун на одного пользователя">
+          <Select
             value={settings.cooldownSeconds}
             disabled={busy}
             onChange={(e) =>
@@ -261,20 +261,13 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
             }
           >
             {COOLDOWN_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+              <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div className={s.field}>
-          <label className={s.label} htmlFor="mod-strictness">
-            Строгость классификатора
-          </label>
-          <select
-            id="mod-strictness"
-            className={s.select}
+        <Field label="Строгость классификатора">
+          <Select
             value={settings.strictness}
             disabled={busy}
             onChange={(e) =>
@@ -282,33 +275,23 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
             }
           >
             {STRICTNESS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+              <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div className={s.rowInline}>
-          <span className={s.label}>Не таймаутить VIP</span>
-          <button
-            type="button"
-            className={`${s.toggle} ${settings.vipExempt ? s.toggleOn : s.toggleOff}`}
-            disabled={busy}
-            aria-pressed={settings.vipExempt}
-            onClick={() => void saveSettings({ vipExempt: !settings.vipExempt })}
-          >
-            {settings.vipExempt ? "Да" : "Нет"}
-          </button>
-        </div>
+        <Switch
+          checked={settings.vipExempt}
+          onChange={() => void saveSettings({ vipExempt: !settings.vipExempt })}
+          label="Не таймаутить VIP"
+          disabled={busy}
+        />
 
-        <div className={s.field}>
-          <label className={s.label} htmlFor="mod-custom-rules">
-            Дополнительные правила для ИИ-классификатора
-          </label>
-          <textarea
-            id="mod-custom-rules"
-            className={s.textarea}
+        <Field
+          label="Дополнительные правила для ИИ-классификатора"
+          hint={`${customRules.length}/${MODERATION_CUSTOM_RULES_MAX} — сохраняется при потере фокуса`}
+        >
+          <Textarea
             rows={4}
             maxLength={MODERATION_CUSTOM_RULES_MAX}
             value={customRules}
@@ -317,50 +300,35 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
             onBlur={() => void saveCustomRules()}
             placeholder="Например: не таймаутить за игровой сленг; таймаутить за рекламу сторонних каналов."
           />
-          <p className={s.hint}>
-            {customRules.length}/{MODERATION_CUSTOM_RULES_MAX} — сохраняется при потере фокуса
-          </p>
-        </div>
+        </Field>
       </div>
 
       <h3 className={s.sectionTitle}>Заблокированные пользователи</h3>
-      <form className={s.form} onSubmit={(e) => void handleAddBlock(e)}>
-        <div className={s.fieldRow}>
-          <div className={s.field}>
-            <label className={s.label} htmlFor="block-login">
-              Twitch-логин
-            </label>
-            <input
-              id="block-login"
-              className={s.input}
-              value={blockLogin}
-              disabled={busy}
-              onChange={(e) => setBlockLogin(e.target.value)}
-              placeholder="username"
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.label} htmlFor="block-reason">
-              Причина (необязательно)
-            </label>
-            <input
-              id="block-reason"
-              className={s.input}
-              value={blockReason}
-              disabled={busy}
-              onChange={(e) => setBlockReason(e.target.value)}
-              placeholder="Спам, токсик…"
-            />
-          </div>
-        </div>
-        <button type="submit" className={s.buttonPrimary} disabled={busy}>
+      <form className={s.blockForm} onSubmit={(e) => void handleAddBlock(e)}>
+        <Field label="Twitch-логин">
+          <Input
+            value={blockLogin}
+            disabled={busy}
+            onChange={(e) => setBlockLogin(e.target.value)}
+            placeholder="username"
+          />
+        </Field>
+        <Field label="Причина (необязательно)">
+          <Input
+            value={blockReason}
+            disabled={busy}
+            onChange={(e) => setBlockReason(e.target.value)}
+            placeholder="Спам, токсик…"
+          />
+        </Field>
+        <Button type="submit" variant="danger" size="md" loading={addBlockedState.isLoading} disabled={busy}>
           Заблокировать
-        </button>
+        </Button>
       </form>
 
-      {blockedLoading && !blockedData && <p className={s.lead}>Загрузка списка…</p>}
+      {blockedLoading && !blockedData && <p className={s.muted}>Загрузка списка…</p>}
       {blockedData && blockedData.users.length === 0 && (
-        <p className={s.lead}>Список пуст — бот отвечает всем (кроме настроек модерации Twitch).</p>
+        <EmptyState title="Список пуст">Бот отвечает всем (кроме настроек модерации Twitch).</EmptyState>
       )}
       {blockedData && blockedData.users.length > 0 && (
         <ul className={s.list}>
@@ -368,14 +336,9 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
             <li key={u.userId} className={s.row}>
               <div className={s.rowHead}>
                 <strong>@{u.userLogin}</strong>
-                <button
-                  type="button"
-                  className={s.buttonDanger}
-                  disabled={busy}
-                  onClick={() => void handleRemoveBlock(u.userId)}
-                >
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleRemoveBlock(u.userId)}>
                   Разблокировать
-                </button>
+                </Button>
               </div>
               {u.reason && <p className={s.meta}>Причина: {u.reason}</p>}
               <p className={s.meta}>Добавлен: {formatDate(u.blockedAt)}</p>
@@ -385,16 +348,14 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
       )}
 
       <h3 className={s.sectionTitle}>Журнал действий</h3>
-      {logLoading && !logData && <p className={s.lead}>Загрузка журнала…</p>}
-      {logData && logData.entries.length === 0 && (
-        <p className={s.lead}>Записей пока нет.</p>
-      )}
+      {logLoading && !logData && <p className={s.muted}>Загрузка журнала…</p>}
+      {logData && logData.entries.length === 0 && <EmptyState title="Записей пока нет" />}
       {logData && logData.entries.length > 0 && (
         <ul className={s.list}>
           {logData.entries.map((entry) => (
             <li key={entry.id} className={s.row}>
               <div className={s.rowHead}>
-                <strong>{actionLabel(entry.action)}</strong>
+                <Badge tone={actionBadgeTone(entry.action)}>{actionLabel(entry.action)}</Badge>
                 <span className={s.meta}>{formatDate(entry.createdAt)}</span>
               </div>
               <p className={s.meta}>
@@ -409,10 +370,10 @@ export function ModerationPanel({ channelId, subscribed }: Props) {
       )}
 
       {formErr && (
-        <p className={s.errorBox} role="alert">
-          {formErr}
-        </p>
+        <div style={{ marginTop: "var(--space-4)" }}>
+          <Alert tone="danger" live>{formErr}</Alert>
+        </div>
       )}
-    </section>
+    </Panel>
   );
 }

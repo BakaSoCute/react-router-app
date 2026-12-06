@@ -6,22 +6,6 @@
   z-index: 1;
 }
 
-.title {
-  margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-  font-weight: 800;
-  background: var(--gradient-cta);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.subtitle {
-  margin: 0 0 1.25rem;
-  color: var(--text-muted);
-  line-height: 1.55;
-}
-
 .profile {
   border-radius: var(--radius-lg);
   display: flex;
@@ -69,12 +53,4 @@
 .actionLink:hover {
   filter: brightness(1.1);
   transform: translateY(-1px);
-}
-
-.loading {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  color: var(--neon-pink-soft);
-  text-align: center;
 }

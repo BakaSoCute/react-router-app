@@ -1,3 +1,23 @@
+/* ── Skip-link ── */
+.skipLink {
+  position: absolute;
+  top: -100%;
+  left: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--accent-solid);
+  color: var(--text-on-accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 650;
+  z-index: 300;
+  transition: top 0.15s ease;
+}
+
+.skipLink:focus {
+  top: 0.3rem;
+}
+
+/* ── Header ── */
 .header {
   display: flex;
   align-items: center;
@@ -15,6 +35,7 @@
   backdrop-filter: blur(14px);
 }
 
+/* ── Brand ── */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -37,6 +58,7 @@
   filter: drop-shadow(0 0 6px var(--neon-pink-glow));
 }
 
+/* ── Mobile menu button ── */
 .menuBtn {
   display: none;
   align-items: center;
@@ -50,12 +72,14 @@
   cursor: pointer;
 }
 
+/* ── Navigation wrapper ── */
 .navWrap {
   display: flex;
   align-items: center;
   gap: 0.25rem;
 }
 
+/* ── Navigation links ── */
 .nav {
   display: inline-flex;
   align-items: center;
@@ -86,27 +110,12 @@
   box-shadow: 0 0 14px rgba(255, 110, 199, 0.15);
 }
 
-.navLogin {
-  background: var(--gradient-cta);
-  color: #fff !important;
-  border-color: transparent !important;
-  box-shadow: 0 4px 16px rgba(255, 110, 199, 0.3);
+/* ── Overlay backdrop (mobile only) ── */
+.overlay {
+  display: none;
 }
 
-.navLogin:hover {
-  filter: brightness(1.1);
-}
-
-.navLogout {
-  color: var(--text-muted);
-}
-
-.navLogout:hover {
-  color: var(--color-err);
-  border-color: var(--color-err-border);
-  background: var(--color-err-bg);
-}
-
+/* ── Progress bar ── */
 .navProgress {
   position: fixed;
   top: 0;
@@ -127,17 +136,24 @@
 }
 
 @keyframes navProgressPulse {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
+/* ── Mobile (≤720px) ── */
 @media (max-width: 720px) {
   .menuBtn {
     display: inline-flex;
+  }
+
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    top: var(--nav-height);
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 90;
+    backdrop-filter: blur(2px);
   }
 
   .navWrap {

@@ -1,0 +1,147 @@
+/* Button — единая кнопка приложения */
+
+.base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.base:disabled,
+.base[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- Размеры ---- */
+
+.sm {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.md {
+  min-height: var(--control-h);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.lg {
+  min-height: var(--control-h-lg);
+  padding: 0 var(--space-5);
+  font-size: var(--text-base);
+}
+
+/* ---- Варианты ---- */
+
+.primary {
+  background: var(--accent-solid);
+  color: var(--text-on-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-solid-hover);
+}
+
+.primary:active:not(:disabled) {
+  background: var(--accent-solid);
+}
+
+.secondary {
+  background: var(--surface-2);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+.danger {
+  background: var(--color-err-bg);
+  border-color: var(--color-err-border);
+  color: var(--color-err);
+}
+
+.danger:hover:not(:disabled) {
+  background: rgba(242, 120, 142, 0.18);
+  border-color: var(--color-err);
+}
+
+.success {
+  background: var(--color-ok-bg);
+  border-color: var(--color-ok-border);
+  color: var(--color-ok);
+}
+
+.success:hover:not(:disabled) {
+  background: rgba(79, 209, 139, 0.18);
+  border-color: var(--color-ok);
+}
+
+/* ---- Модификаторы ---- */
+
+.block {
+  width: 100%;
+}
+
+.iconOnly {
+  padding: 0;
+  aspect-ratio: 1;
+}
+
+.iconOnly.sm { width: var(--control-h-sm); }
+.iconOnly.md { width: var(--control-h); }
+.iconOnly.lg { width: var(--control-h-lg); }
+
+/* ---- Индикатор загрузки ---- */
+
+.spinner {
+  width: 0.9em;
+  height: 0.9em;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin-neon 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* На мобильных контролы должны иметь полноценную цель нажатия */
+@media (max-width: 720px) {
+  .md,
+  .lg {
+    min-height: var(--tap-target);
+  }
+}

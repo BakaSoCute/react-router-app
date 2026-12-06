@@ -19,23 +19,12 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
-
 .heroText {
   min-width: 0;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.85rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--neon-pink-soft);
-  background: rgba(255, 110, 199, 0.12);
-  border: 1px solid var(--border-neon);
+.heroBadge {
+  margin-bottom: 0.85rem;
 }
 
 .title {
@@ -67,48 +56,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
-}
-
-.ctaPrimary,
-.ctaGhost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border-radius: var(--radius-sm);
-  font-weight: 700;
-  font-size: 0.92rem;
-  padding: 0.68rem 1.1rem;
-  transition: filter var(--transition-fast), transform var(--transition-fast);
-}
-
-.ctaPrimary {
-  background: var(--gradient-cta);
-  background-size: 200% auto;
-  color: #fff;
-  box-shadow: var(--shadow-neon);
-}
-
-.ctaPrimary:hover:not(:disabled) {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.ctaPrimary:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  transform: none;
-  filter: none;
-}
-
-.ctaGhost {
-  border: 1px solid var(--border-soft);
-  color: var(--text-secondary);
-  background: var(--bg-glass);
-}
-
-.ctaGhost:hover {
-  border-color: var(--border-neon);
-  color: var(--text-primary);
 }
 
 .features {
@@ -205,16 +152,6 @@
   font-size: 0.88rem;
 }
 
-.code {
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.35rem;
-  background: var(--bg-input);
-  border: 1px solid var(--border-soft);
-  color: var(--text-code);
-  font-size: 0.86em;
-  font-family: var(--font-mono);
-}
-
 .commandsActions {
   display: flex;
   justify-content: center;
@@ -240,7 +177,6 @@
   background: rgba(255, 110, 199, 0.14);
   color: var(--text-primary);
 }
-
 .detailsChevron {
   display: inline-block;
   font-size: 0.85rem;
@@ -248,9 +184,7 @@
   transition: transform var(--transition-fast);
 }
 
-.detailsChevronOpen {
-  transform: rotate(180deg);
-}
+.detailsChevronOpen { transform: rotate(180deg); }
 
 .commandsDetails {
   margin-top: 1rem;
@@ -261,10 +195,6 @@
   box-shadow: var(--shadow-card);
   display: grid;
   gap: 1.25rem;
-}
-
-.commandDetailGroup {
-  padding-bottom: 0.25rem;
 }
 
 .commandDetailList {
@@ -289,11 +219,12 @@
   color: var(--text-secondary);
 }
 
-.commandDetailSummary {
+.commandDetailHead span {
   color: var(--text-muted);
 }
 
-.commandDetailText {
+.commandDetailText,
+.commandDetailNote {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.55;
@@ -301,11 +232,7 @@
 }
 
 .commandDetailNote {
-  margin: 0;
   padding-top: 0.25rem;
-  font-size: 0.86rem;
-  line-height: 1.55;
-  color: var(--text-muted);
   border-top: 1px solid var(--border-soft);
 }
 
@@ -318,10 +245,7 @@
   color: var(--text-muted);
   font-size: 0.88rem;
 }
-
-.footer p {
-  margin: 0.25rem 0;
-}
+.footer p { margin: 0.25rem 0; }
 
 .footerLink {
   color: var(--neon-pink-soft);

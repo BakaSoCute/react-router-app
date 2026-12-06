@@ -11,6 +11,21 @@ import {
   usePatchCustomCommandMutation,
   usePreviewCustomCommandMutation,
 } from "~/api";
+import {
+  Button,
+  Panel,
+  Field,
+  FieldGroup,
+  Input,
+  Select,
+  Textarea,
+  Switch,
+  Code,
+  Alert,
+  EmptyState,
+  useConfirm,
+  useToast,
+} from "~/components/ui";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
 import s from "./CustomCommandsPanel.module.css";
 
@@ -74,6 +89,9 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
   const [deleteCommand, deleteState] = useDeleteCustomCommandMutation();
   const [previewCommand, previewState] = usePreviewCustomCommandMutation();
 
+  const confirm = useConfirm();
+  const toast = useToast();
+
   const rowBusy = busy || patchState.isLoading || deleteState.isLoading || previewState.isLoading;
 
   const handleSaveEdit = async () => {
@@ -94,17 +112,24 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
       }).unwrap();
       setEditing(false);
       setPreviewText(null);
-    } catch {
-      /* RTK */
+      toast("Команда сохранена", "success");
+    } catch (err) {
+      toast(pickFetchError(err), "error");
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Удалить команду !${cmd.name}?`)) return;
+    const confirmed = await confirm({
+      title: "Удаление команды",
+      message: `Удалить команду !${cmd.name}?`,
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteCommand({ channelId, commandId: cmd.id }).unwrap();
-    } catch {
-      /* RTK */
+      toast("Команда удалена", "success");
+    } catch (err) {
+      toast(pickFetchError(err), "error");
     }
   };
 
@@ -115,16 +140,17 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
         commandId: cmd.id,
         enabled: !cmd.enabled,
       }).unwrap();
-    } catch {
-      /* RTK */
+    } catch (err) {
+      toast(pickFetchError(err), "error");
     }
   };
 
   const handleResetCount = async () => {
     try {
       await patchCommand({ channelId, commandId: cmd.id, resetUseCount: true }).unwrap();
-    } catch {
-      /* RTK */
+      toast("Счётчик сброшен", "success");
+    } catch (err) {
+      toast(pickFetchError(err), "error");
     }
   };
 
@@ -146,7 +172,7 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
       <div className={s.rowHead}>
         <div>
           <p className={s.cmdName}>
-            <code className={s.code}>!{cmd.name}</code>
+            <Code>!{cmd.name}</Code>
           </p>
           <p className={s.meta}>
             {cmd.enabled ? "Вкл" : "Выкл"} · cooldown {cmd.cooldownSeconds}с · {levelLabel(cmd.userLevel)} ·{" "}
@@ -154,9 +180,8 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
           </p>
         </div>
         <div className={s.rowActions}>
-          <button
-            type="button"
-            className={s.btn}
+          <Button
+            size="sm"
             disabled={rowBusy || editing}
             onClick={() => {
               setDraftName(cmd.name);
@@ -171,47 +196,41 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
             }}
           >
             Изменить
-          </button>
-          <button type="button" className={s.btn} disabled={rowBusy} onClick={() => void toggleEnabled()}>
+          </Button>
+          <Button size="sm" disabled={rowBusy} onClick={() => void toggleEnabled()}>
             {cmd.enabled ? "Выключить" : "Включить"}
-          </button>
-          <button type="button" className={s.btn} disabled={rowBusy} onClick={() => void handleResetCount()}>
+          </Button>
+          <Button size="sm" disabled={rowBusy} onClick={() => void handleResetCount()}>
             Сброс счётчика
-          </button>
-          <button type="button" className={`${s.btn} ${s.btnDanger}`} disabled={rowBusy} onClick={() => void handleDelete()}>
+          </Button>
+          <Button size="sm" variant="danger" disabled={rowBusy} onClick={() => void handleDelete()}>
             Удалить
-          </button>
+          </Button>
         </div>
       </div>
       {!editing ? (
         <p className={s.responsePreview}>{cmd.response}</p>
       ) : (
         <div className={s.editBlock}>
-          <label className={s.label}>
-            Имя (без !)
-            <input
-              className={s.input}
+          <Field label="Имя (без !)">
+            <Input
               value={draftName}
               maxLength={32}
               onChange={(e) => setDraftName(e.target.value)}
               disabled={rowBusy}
             />
-          </label>
-          <label className={s.label}>
-            Ответ
-            <textarea
-              className={s.textarea}
+          </Field>
+          <Field label="Ответ">
+            <Textarea
               value={draftResponse}
               maxLength={CUSTOM_COMMAND_RESPONSE_MAX}
               onChange={(e) => setDraftResponse(e.target.value)}
               disabled={rowBusy}
             />
-          </label>
-          <div className={s.formRow}>
-            <label className={s.label}>
-              Cooldown (сек)
-              <input
-                className={s.input}
+          </Field>
+          <FieldGroup>
+            <Field label="Cooldown (сек)">
+              <Input
                 type="number"
                 min={0}
                 max={3600}
@@ -219,11 +238,9 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
                 onChange={(e) => setDraftCooldown(e.target.value)}
                 disabled={rowBusy}
               />
-            </label>
-            <label className={s.label}>
-              Кто может вызывать
-              <select
-                className={s.select}
+            </Field>
+            <Field label="Кто может вызывать">
+              <Select
                 value={draftLevel}
                 onChange={(e) => setDraftLevel(e.target.value as CustomCommandUserLevel)}
                 disabled={rowBusy}
@@ -233,21 +250,17 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
                     {o.label}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className={s.label}>
-              <span>Включена</span>
-              <input
-                type="checkbox"
+              </Select>
+            </Field>
+            <Field label="Включена">
+              <Switch
                 checked={draftEnabled}
-                onChange={(e) => setDraftEnabled(e.target.checked)}
+                onChange={setDraftEnabled}
                 disabled={rowBusy}
               />
-            </label>
-            <label className={s.label}>
-              Тип ответа
-              <select
-                className={s.select}
+            </Field>
+            <Field label="Тип ответа">
+              <Select
                 value={draftResponseType}
                 onChange={(e) => setDraftResponseType(e.target.value as CommandResponseType)}
                 disabled={rowBusy}
@@ -257,31 +270,30 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
                     {o.label}
                   </option>
                 ))}
-              </select>
-            </label>
-          </div>
-          <label className={s.label}>
-            Сообщение при cooldown (пусто = тихо)
-            <input
-              className={s.input}
+              </Select>
+            </Field>
+          </FieldGroup>
+          <Field label="Сообщение при cooldown (пусто = тихо)" hint="Подожди $(remaining)с">
+            <Input
               value={draftCooldownMessage}
               maxLength={CUSTOM_COMMAND_RESPONSE_MAX}
               placeholder="Подожди $(remaining)с"
               onChange={(e) => setDraftCooldownMessage(e.target.value)}
               disabled={rowBusy}
             />
-          </label>
+          </Field>
           <div className={s.previewRow}>
-            <input
-              className={s.input}
-              value={previewQuery}
-              placeholder="Текст для $(query) при тесте"
-              onChange={(e) => setPreviewQuery(e.target.value)}
-              disabled={rowBusy}
-            />
-            <button type="button" className={s.btn} disabled={rowBusy} onClick={() => void handlePreview()}>
+            <div className={s.previewInput}>
+              <Input
+                value={previewQuery}
+                placeholder="Текст для $(query) при тесте"
+                onChange={(e) => setPreviewQuery(e.target.value)}
+                disabled={rowBusy}
+              />
+            </div>
+            <Button size="sm" disabled={rowBusy} onClick={() => void handlePreview()}>
               Тест
-            </button>
+            </Button>
           </div>
           {previewText != null && (
             <p className={s.previewOut}>
@@ -289,19 +301,19 @@ function CommandRow({ channelId, cmd, busy }: CommandRowProps) {
             </p>
           )}
           <div className={s.rowActions}>
-            <button type="button" className={s.submit} disabled={rowBusy || !draftResponse.trim() || !draftName.trim()} onClick={() => void handleSaveEdit()}>
+            <Button
+              size="md"
+              variant="success"
+              disabled={rowBusy || !draftResponse.trim() || !draftName.trim()}
+              onClick={() => void handleSaveEdit()}
+            >
               Сохранить
-            </button>
-            <button type="button" className={s.btn} disabled={rowBusy} onClick={() => setEditing(false)}>
+            </Button>
+            <Button size="md" disabled={rowBusy} onClick={() => setEditing(false)}>
               Отмена
-            </button>
+            </Button>
           </div>
         </div>
-      )}
-      {(patchState.isError || deleteState.isError) && (
-        <p className={s.err} role="alert">
-          {pickFetchError(patchState.error ?? deleteState.error)}
-        </p>
       )}
     </div>
   );
@@ -312,6 +324,7 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
     skip: !channelId || !subscribed,
   });
   const [createCommand, createState] = useCreateCustomCommandMutation();
+  const toast = useToast();
 
   const [newName, setNewName] = useState("");
   const [newResponse, setNewResponse] = useState("");
@@ -347,20 +360,23 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
       setNewCooldown("5");
       setNewLevel("everyone");
       setNewResponseType("reply");
-    } catch {
-      /* RTK */
+      toast("Команда добавлена", "success");
+    } catch (err) {
+      toast(pickFetchError(err), "error");
     }
   };
 
   if (!subscribed) {
     return (
-      <section className={s.panel} aria-label="Кастомные команды">
-        <h2 className={s.title}>Кастомные команды</h2>
-        <p className={s.muted}>
-          После подключения бота здесь можно добавить команды вида <code className={s.code}>!имя</code> с текстовым
-          ответом в чат.
-        </p>
-      </section>
+      <Panel
+        title="Кастомные команды"
+        description={
+          <>
+            После подключения бота здесь можно добавить команды вида <Code>!имя</Code> с текстовым
+            ответом в чат.
+          </>
+        }
+      />
     );
   }
 
@@ -370,28 +386,28 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
 
   if (isError || !data?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Кастомные команды</h2>
-        <p className={s.err} role="alert">
+      <Panel title="Кастомные команды">
+        <Alert tone="danger" live>
           {pickFetchError(error)}
-        </p>
-      </section>
+        </Alert>
+      </Panel>
     );
   }
 
   return (
-    <section className={s.panel} aria-label="Кастомные команды">
-      <h2 className={s.title}>Кастомные команды</h2>
-      <p className={s.lead}>
-        Зрители пишут <code className={s.code}>!имя</code> в чат — бот отвечает заданным текстом. Работает даже при{" "}
-        <code className={s.code}>!baka off</code>. Модуль включается в «Модули чата».
-      </p>
-
+    <Panel
+      title="Кастомные команды"
+      description={
+        <>
+          Зрители пишут <Code>!имя</Code> в чат — бот отвечает заданным текстом. Работает даже при{" "}
+          <Code>!baka off</Code>. Модуль включается в «Модули чата».
+        </>
+      }
+    >
       {commands.length > 3 && (
-        <label className={s.label}>
-          Поиск
-          <input className={s.input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="имя команды" />
-        </label>
+        <Field label="Поиск">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="имя команды" />
+        </Field>
       )}
 
       {filtered.length > 0 ? (
@@ -401,39 +417,35 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
           ))}
         </div>
       ) : (
-        <p className={s.muted}>Пока нет команд. Добавьте первую ниже.</p>
+        <EmptyState title="Пока нет команд" action={null}>
+          Добавьте первую ниже.
+        </EmptyState>
       )}
 
       {!atLimit ? (
         <div className={s.form}>
           <p className={s.formTitle}>Новая команда</p>
-          <label className={s.label}>
-            Имя (без !)
-            <input
-              className={s.input}
+          <Field label="Имя (без !)">
+            <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="discord"
               disabled={formBusy}
               maxLength={32}
             />
-          </label>
-          <label className={s.label}>
-            Ответ
-            <textarea
-              className={s.textarea}
+          </Field>
+          <Field label="Ответ">
+            <Textarea
               value={newResponse}
               onChange={(e) => setNewResponse(e.target.value)}
               maxLength={CUSTOM_COMMAND_RESPONSE_MAX}
               disabled={formBusy}
               placeholder="Привет, $(user)! Наш Discord: …"
             />
-          </label>
-          <div className={s.formRow}>
-            <label className={s.label}>
-              Cooldown (сек)
-              <input
-                className={s.input}
+          </Field>
+          <FieldGroup>
+            <Field label="Cooldown (сек)">
+              <Input
                 type="number"
                 min={0}
                 max={3600}
@@ -441,11 +453,9 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
                 onChange={(e) => setNewCooldown(e.target.value)}
                 disabled={formBusy}
               />
-            </label>
-            <label className={s.label}>
-              Кто может вызывать
-              <select
-                className={s.select}
+            </Field>
+            <Field label="Кто может вызывать">
+              <Select
                 value={newLevel}
                 onChange={(e) => setNewLevel(e.target.value as CustomCommandUserLevel)}
                 disabled={formBusy}
@@ -455,12 +465,10 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
                     {o.label}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className={s.label}>
-              Тип ответа
-              <select
-                className={s.select}
+              </Select>
+            </Field>
+            <Field label="Тип ответа">
+              <Select
                 value={newResponseType}
                 onChange={(e) => setNewResponseType(e.target.value as CommandResponseType)}
                 disabled={formBusy}
@@ -470,31 +478,24 @@ export function CustomCommandsPanel({ channelId, subscribed }: Props) {
                     {o.label}
                   </option>
                 ))}
-              </select>
-            </label>
-          </div>
-          <button
-            type="button"
-            className={s.submit}
+              </Select>
+            </Field>
+          </FieldGroup>
+          <Button
+            size="md"
+            variant="success"
+            loading={createState.isLoading}
             disabled={formBusy || !newName.trim() || !newResponse.trim()}
             onClick={() => void handleCreate()}
           >
             {createState.isLoading ? "Добавление…" : "Добавить команду"}
-          </button>
-          {createState.isError && (
-            <p className={s.err} role="alert">
-              {pickFetchError(createState.error)}
-            </p>
-          )}
-          {createState.isSuccess && (
-            <p className={s.ok} role="status">
-              Команда добавлена.
-            </p>
-          )}
+          </Button>
         </div>
       ) : (
-        <p className={s.muted}>Достигнут лимит {CUSTOM_COMMANDS_MAX_PER_CHANNEL} команд на канал.</p>
+        <Alert tone="info">
+          Достигнут лимит {CUSTOM_COMMANDS_MAX_PER_CHANNEL} команд на канал.
+        </Alert>
       )}
-    </section>
+    </Panel>
   );
 }

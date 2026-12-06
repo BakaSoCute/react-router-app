@@ -10,6 +10,17 @@ import {
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
 import { useAdaptivePolling } from "~/hooks/useAdaptivePolling";
 import { useAuth } from "~/hooks/useAuth";
+import {
+  Button,
+  Field,
+  Input,
+  Panel,
+  Select,
+  Code,
+  Alert,
+  EmptyState,
+  useToast,
+} from "~/components/ui";
 import s from "./TimersPanel.module.css";
 
 type Props = {
@@ -90,14 +101,14 @@ function ActiveTimerRow({ timer, busy, onCancel }: ActiveRowProps) {
     <div className={s.row}>
       <div className={s.rowHead}>
         <h3 className={s.timerName}>{displayTimerTitle(timer)}</h3>
-        <button
-          type="button"
-          className={s.buttonDanger}
+        <Button
+          variant="danger"
+          size="sm"
           disabled={busy || !active}
           onClick={() => onCancel(timer.name)}
         >
           Отменить
-        </button>
+        </Button>
       </div>
       {active ? (
         <>
@@ -116,6 +127,7 @@ function ActiveTimerRow({ timer, busy, onCancel }: ActiveRowProps) {
 export function TimersPanel({ channelId, subscribed }: Props) {
   const { user } = useAuth();
   const userLogin = user?.login ?? "";
+  const toast = useToast();
   const pollingInterval = useAdaptivePolling(subscribed);
 
   const { data, error, isLoading, isFetching, refetch } = useGetChannelTimersQuery(channelId, {
@@ -131,7 +143,6 @@ export function TimersPanel({ channelId, subscribed }: Props) {
   const [minutes, setMinutes] = useState("30");
   const [timerName, setTimerName] = useState("");
   const [invokeLevel, setInvokeLevel] = useState<CustomCommandUserLevel>("mod");
-  const [startErr, setStartErr] = useState<string | null>(null);
 
   const busy = startState.isLoading || cancelState.isLoading || patchPermState.isLoading;
 
@@ -148,13 +159,13 @@ export function TimersPanel({ channelId, subscribed }: Props) {
       await patchPermission({ channelId, userLevel: next }).unwrap();
     } catch {
       setInvokeLevel(serverInvokeLevel);
+      toast("Не удалось сохранить настройку", "error");
     }
   };
 
   const handleStart = async () => {
     const m = Number.parseInt(minutes, 10);
     if (!Number.isFinite(m)) return;
-    setStartErr(null);
     try {
       const body: { channelId: string; minutes: number; name?: string } = {
         channelId,
@@ -164,25 +175,24 @@ export function TimersPanel({ channelId, subscribed }: Props) {
       if (trimmedName) body.name = trimmedName;
       await startTimer(body).unwrap();
       setTimerName("");
+      toast("Таймер запущен", "success");
     } catch (e) {
-      setStartErr(pickFetchError(e));
+      toast(pickFetchError(e), "error");
     }
   };
 
   const handleCancel = async (name: string) => {
     try {
       await cancelTimer({ channelId, name }).unwrap();
+      toast("Таймер отменён", "success");
     } catch {
-      /* RTK */
+      toast("Не удалось отменить таймер", "error");
     }
   };
 
   if (!subscribed) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Таймеры</h2>
-        <p className={s.lead}>Подключите бота к каналу, чтобы управлять таймерами.</p>
-      </section>
+      <Panel title="Таймеры" description="Подключите бота к каналу, чтобы управлять таймерами." />
     );
   }
 
@@ -192,96 +202,72 @@ export function TimersPanel({ channelId, subscribed }: Props) {
 
   if (error && !data) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Таймеры</h2>
-        <p className={s.errorBox} role="alert">
+      <Panel title="Таймеры">
+        <Alert tone="danger" live title="Ошибка загрузки">
           {pickFetchError(error)}
-        </p>
-        <button type="button" className={s.buttonGhost} onClick={() => void refetch()}>
+        </Alert>
+        <Button variant="ghost" size="sm" onClick={() => void refetch()} style={{ marginTop: "0.75rem" }}>
           Повторить
-        </button>
-      </section>
+        </Button>
+      </Panel>
     );
   }
 
   return (
-    <section className={s.panel}>
-      <h2 className={s.title}>Таймеры</h2>
-      <p className={s.lead}>
-        В чате: <code className={s.code}>!timer &lt;мин&gt; [имя]</code> — имя задаёт зритель (без имени
-        используется его ник). <code className={s.code}>!baka timer</code> — то же. Отмена:{" "}
-        <code className={s.code}>!timer clear [имя] - удаляет конкретный таймер</code> (модераторы).
-        <code className={s.code}>!timer clear и !baka timer clear - удаляет все таймеры</code> (модераторы).
-      </p>
-
+    <Panel
+      title="Таймеры"
+      description={
+        <>
+          В чате: <Code>!timer &lt;мин&gt; [имя]</Code> — имя задаёт зритель (без имени используется его ник).{" "}
+          <Code>!baka timer</Code> — то же. Отмена: <Code>!timer clear [имя]</Code> (модераторы).
+        </>
+      }
+    >
       <h3 className={s.sectionTitle}>Кто может вызывать !timer в чате</h3>
       <p className={s.lead}>
-        Одна настройка на весь канал: какие зрители могут писать команду запуска таймера. Имя каждого таймера
-        задаётся отдельно при запуске.
+        Одна настройка на весь канал: какие зрители могут писать команду запуска таймера.
       </p>
-      <div className={s.form}>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="timer-invoke-level">
-            Минимальная роль в чате
-          </label>
-          <select
-            id="timer-invoke-level"
-            className={s.select}
-            value={invokeLevel}
-            disabled={busy}
-            onChange={(e) => void handleInvokeLevelChange(e.target.value as CustomCommandUserLevel)}
-          >
-            {USER_LEVEL_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <Field label="Минимальная роль в чате">
+        <Select
+          value={invokeLevel}
+          disabled={busy}
+          onChange={(e) => void handleInvokeLevelChange(e.target.value as CustomCommandUserLevel)}
+        >
+          {USER_LEVEL_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
 
       <h3 className={s.sectionTitle}>Запустить таймер с сайта</h3>
       <div className={s.form}>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="timer-minutes">
-            Минуты (2–240)
-          </label>
-          <input
-            id="timer-minutes"
-            className={s.input}
+        <Field label="Минуты (2–240)">
+          <Input
             type="number"
             min={2}
             max={240}
             value={minutes}
             onChange={(e) => setMinutes(e.target.value)}
           />
-        </div>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="timer-name">
-            Имя таймера (необязательно)
-          </label>
-          <input
-            id="timer-name"
-            className={s.input}
+        </Field>
+        <Field label="Имя таймера (необязательно)">
+          <Input
             type="text"
             placeholder={userLogin ? `по умолчанию @${userLogin}` : "по умолчанию ваш ник"}
             value={timerName}
             onChange={(e) => setTimerName(e.target.value)}
           />
-        </div>
-        <button type="button" className={s.buttonPrimary} disabled={busy} onClick={() => void handleStart()}>
-          {startState.isLoading ? "Запуск…" : "Запустить"}
-        </button>
+        </Field>
+        <Button variant="primary" size="md" loading={startState.isLoading} disabled={busy} onClick={() => void handleStart()}>
+          Запустить
+        </Button>
       </div>
-      {startErr ? (
-        <p className={s.errorBox} role="alert">
-          {startErr}
-        </p>
-      ) : null}
 
       <h3 className={s.sectionTitle}>Активные таймеры</h3>
       {active.length === 0 ? (
-        <p className={s.empty}>Нет активных таймеров.</p>
+        <EmptyState title="Нет активных таймеров" />
       ) : (
         <div className={s.list}>
           {active.map((t) => (
@@ -291,8 +277,8 @@ export function TimersPanel({ channelId, subscribed }: Props) {
       )}
 
       <p className={s.polling}>
-        {isFetching && !isLoading ? "Обновление…" : "Автообновление каждые 30 с (вкладка активна)"}
+        {isFetching && !isLoading ? "Обновление…" : "Автообновление включено"}
       </p>
-    </section>
+    </Panel>
   );
 }

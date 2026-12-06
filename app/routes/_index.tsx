@@ -1,9 +1,10 @@
 import type { Route } from "./+types/_index";
 import { useState } from "react";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import { useAuth } from "~/hooks/useAuth";
 import { redirectToTwitchLogin } from "~/lib/twitch-login";
 import { IconBot, IconBrain, IconCommand, IconSparkle, IconTimer, IconTwitch } from "~/components/icons";
+import { Button, Badge, Code } from "~/components/ui";
 import s from "../styles/index-page.module.css";
 
 export function meta({}: Route.MetaArgs) {
@@ -98,6 +99,7 @@ const COMMAND_DETAILS = [
 
 export default function mainPage() {
   const { isAuthenticated, isBootstrapping } = useAuth();
+  const navigate = useNavigate();
   const [commandsExpanded, setCommandsExpanded] = useState(false);
   const [isLoginPending, setIsLoginPending] = useState(false);
 
@@ -111,12 +113,13 @@ export default function mainPage() {
 
   return (
     <main className={s.wrap}>
+      {/* ── Hero ── */}
       <section className={s.hero}>
         <div className={s.heroText}>
-          <p className={s.badge}>
+          <Badge tone="accent" className={s.heroBadge}>
             <IconSparkle size={14} />
             TsundereChanAI · beta
-          </p>
+          </Badge>
           <h1 className={s.title}>
             Твой <span className={s.titleAccent}>tsundere</span>-бот для Twitch
           </h1>
@@ -126,30 +129,29 @@ export default function mainPage() {
           <div className={s.actions}>
             {isAuthenticated ? (
               <>
-                <Link className={s.ctaPrimary} to="/channels">
-                  <IconBot size={18} />
+                <Button variant="primary" size="lg" icon={<IconBot size={18} />} onClick={() => navigate("/channels")}>
                   Открыть панель
-                </Link>
-                <Link className={s.ctaGhost} to="/profile">
+                </Button>
+                <Button variant="ghost" size="md" onClick={() => navigate("/profile")}>
                   Профиль
-                </Link>
+                </Button>
               </>
             ) : (
-              <button
-                type="button"
-                className={s.ctaPrimary}
-                disabled={loginBusy}
-                aria-busy={loginBusy}
+              <Button
+                variant="primary"
+                size="lg"
+                icon={<IconTwitch size={18} />}
+                loading={loginBusy}
                 onClick={handleLogin}
               >
-                <IconTwitch size={18} />
                 {isBootstrapping ? "Проверка сессии…" : isLoginPending ? "Перенаправление…" : "Войти через Twitch"}
-              </button>
+              </Button>
             )}
           </div>
         </div>
       </section>
 
+      {/* ── Features ── */}
       <section className={s.features}>
         {FEATURES.map(({ icon: IconComp, title, text }) => (
           <article key={title} className={s.featureCard}>
@@ -162,51 +164,27 @@ export default function mainPage() {
         ))}
       </section>
 
+      {/* ── Commands ── */}
       <section className={s.commandsSection}>
         <h2 className={s.sectionTitle}>
           <IconCommand size={20} />
           Команды в чате
         </h2>
+
+        {/* Compact grid — rendered from COMMAND_DETAILS */}
         <div className={s.commandsGrid}>
-          <article className={s.commandGroup}>
-            <h3 className={s.commandGroupTitle}>Для всех</h3>
-            <ul className={s.list}>
-              <li>
-                <code className={s.code}>!baka "запрос"</code> — запрос без памяти
-              </li>
-              <li>
-                <code className={s.code}>!baka status</code> — статус бота и таймеры
-              </li>
-              <li>
-                <code className={s.code}>@TsundereChanAI "запрос"</code> — с памятью
-              </li>
-            </ul>
-          </article>
-          <article className={s.commandGroup}>
-            <h3 className={s.commandGroupTitle}>Для модераторов</h3>
-            <ul className={s.list}>
-              <li>
-                <code className={s.code}>!baka on/off</code> — вкл/выкл бота
-              </li>
-              <li>
-                <code className={s.code}>!timer clear [имя]</code> — отмена таймера
-              </li>
-            </ul>
-          </article>
-          <article className={s.commandGroup}>
-            <h3 className={s.commandGroupTitle}>Настраиваемые</h3>
-            <ul className={s.list}>
-              <li>
-                <code className={s.code}>!timer [N] [имя]</code> — таймер на N минут
-              </li>
-              <li>
-                <code className={s.code}>!baka timer …</code> — то же, что !timer
-              </li>
-              <li>
-                <code className={s.code}>!clip [имя] [время]</code> — создание клипа
-              </li>
-            </ul>
-          </article>
+          {COMMAND_DETAILS.map(({ title, items }) => (
+            <article key={title} className={s.commandGroup}>
+              <h3 className={s.commandGroupTitle}>{title}</h3>
+              <ul className={s.list}>
+                {items.map(({ cmd, summary }) => (
+                  <li key={cmd}>
+                    <Code>{cmd}</Code> — {summary}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
 
         <div className={s.commandsActions}>
@@ -224,17 +202,18 @@ export default function mainPage() {
           </button>
         </div>
 
+        {/* Expanded details — also from COMMAND_DETAILS */}
         {commandsExpanded ? (
           <div id="commands-details" className={s.commandsDetails}>
             {COMMAND_DETAILS.map(({ title, items }) => (
-              <article key={title} className={s.commandDetailGroup}>
+              <article key={title}>
                 <h3 className={s.commandGroupTitle}>{title}</h3>
                 <ul className={s.commandDetailList}>
                   {items.map(({ cmd, summary, detail }) => (
                     <li key={cmd} className={s.commandDetailItem}>
                       <p className={s.commandDetailHead}>
-                        <code className={s.code}>{cmd}</code>
-                        <span className={s.commandDetailSummary}>— {summary}</span>
+                        <Code>{cmd}</Code>
+                        <span> — {summary}</span>
                       </p>
                       <p className={s.commandDetailText}>{detail}</p>
                     </li>
@@ -243,13 +222,14 @@ export default function mainPage() {
               </article>
             ))}
             <p className={s.commandDetailNote}>
-              В панели канала можно добавить свои команды вида <code className={s.code}>!имя</code> с переменными{" "}
-              <code className={s.code}>$(user)</code>, <code className={s.code}>$(query)</code> и уровнями доступа.
+              В панели канала можно добавить свои команды вида <Code>!имя</Code> с переменными{" "}
+              <Code>$(user)</Code>, <Code>$(query)</Code> и уровнями доступа.
             </p>
           </div>
         ) : null}
       </section>
 
+      {/* ── Footer ── */}
       <footer className={s.footer}>
         <p>
           Вопросы и предложения —{" "}

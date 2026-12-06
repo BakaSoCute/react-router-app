@@ -1,5 +1,6 @@
 import { useGetBotChannelStatusQuery } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
+import { Button, Panel, Badge, Alert } from "~/components/ui";
 import { useAdaptivePolling } from "~/hooks/useAdaptivePolling";
 import { useChannelStatusStream } from "~/hooks/useChannelStatusStream";
 import { pickApiErrorMessage } from "~/lib/api-error-message";
@@ -30,18 +31,20 @@ export function BotStatusPanel({ channelId, pollActive = true }: Props) {
 
   if (isError || !data) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.panelTitle}>Статус бота</h2>
-        <p className={s.errorBox} role="alert">
+      <Panel title="Статус бота">
+        <Alert
+          tone="danger"
+          live
+          actions={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              Повторить
+            </Button>
+          }
+        >
           {pickApiErrorMessage(error, "Не удалось загрузить статус бота")}
-        </p>
-        <p className={s.meta}>
-          Пока статус недоступен, подключение и отключение бота временно скрыты.
-        </p>
-        <button type="button" className={s.retry} onClick={() => void refetch()}>
-          Повторить
-        </button>
-      </section>
+        </Alert>
+        <p>Пока статус недоступен, подключение и отключение бота временно скрыты.</p>
+      </Panel>
     );
   }
 
@@ -49,30 +52,23 @@ export function BotStatusPanel({ channelId, pollActive = true }: Props) {
     data.subscribed && data.eventsubConnected && data.botEnabled;
 
   return (
-    <section className={s.panel}>
-      <h2 className={s.panelTitle}>Статус бота на канале</h2>
-
+    <Panel title="Статус бота на канале">
       <div className={s.grid}>
         <div className={s.row}>
           <span className={s.label}>Подключение к боту</span>
           <span className={s.value}>
             {data.subscribed ? (
-              <span className={`${s.badge} ${data.eventsubConnected ? s.badgeOk : s.badgeWarn}`}>
-                <span
-                  className={`${s.dot} ${data.eventsubConnected ? "" : s.pulse}`}
-                  style={{
-                    background: data.eventsubConnected ? "#4ade80" : "#facc15",
-                  }}
-                />
-                {data.eventsubConnected
-                  ? "Канал в списке, EventSub активен"
-                  : "Канал в списке, EventSub не готов"}
-              </span>
+              data.eventsubConnected ? (
+                <Badge tone="success" dot>
+                  Канал в списке, EventSub активен
+                </Badge>
+              ) : (
+                <Badge tone="warning" dot pulse>
+                  Канал в списке, EventSub не готов
+                </Badge>
+              )
             ) : (
-              <span className={`${s.badge} ${s.badgeOff}`}>
-                <span className={s.dot} style={{ background: "#f87171" }} />
-                Не подключён
-              </span>
+              <Badge tone="danger">Не подключён</Badge>
             )}
           </span>
         </div>
@@ -81,11 +77,11 @@ export function BotStatusPanel({ channelId, pollActive = true }: Props) {
           <span className={s.label}>Ответы в чате (!baka)</span>
           <span className={s.value}>
             {!data.subscribed ? (
-              <span className={s.meta}>Сначала подключите бота</span>
+              <span>Сначала подключите бота</span>
             ) : data.botEnabled ? (
-              <span className={`${s.badge} ${s.badgeOk}`}>Включена</span>
+              <Badge tone="success">Включена</Badge>
             ) : (
-              <span className={`${s.badge} ${s.badgeOff}`}>Выключена (!baka off)</span>
+              <Badge tone="danger">Выключена (!baka off)</Badge>
             )}
           </span>
         </div>
@@ -93,14 +89,14 @@ export function BotStatusPanel({ channelId, pollActive = true }: Props) {
         <div className={s.row}>
           <span className={s.label}>Стрим</span>
           <span className={s.value}>
-            <span className={`${s.badge} ${data.streamLive ? s.badgeOk : s.badgeWarn}`}>
+            <Badge tone={data.streamLive ? "success" : "danger"}>
               {data.streamLive ? "В эфире" : "Не в эфире"}
-            </span>
+            </Badge>
           </span>
         </div>
       </div>
 
-      <p className={s.polling}>
+      <p>
         {isStreamOpen
           ? "Обновление в реальном времени"
           : isFetching && !isLoading
@@ -108,6 +104,6 @@ export function BotStatusPanel({ channelId, pollActive = true }: Props) {
             : "Автообновление включено"}
         {botAnswering ? " · бот может отвечать в чате" : ""}
       </p>
-    </section>
+    </Panel>
   );
 }

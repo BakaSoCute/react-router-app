@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useGetChatModulesQuery, usePatchChatModuleMutation } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
+import { Panel, Switch, Code, Alert } from "~/components/ui";
 import s from "./ChatModulesPanel.module.css";
 
 type Props = {
@@ -30,12 +31,10 @@ export function ChatModulesPanel({ channelId, subscribed }: Props) {
 
   if (!subscribed) {
     return (
-      <section className={s.panel} aria-label="Модули чата">
-        <h2 className={s.title}>Модули чата</h2>
-        <p className={s.muted}>
-          После подключения бота к каналу здесь можно включать и отключать интерактивные функции по отдельности.
-        </p>
-      </section>
+      <Panel
+        title="Модули чата"
+        description="После подключения бота к каналу здесь можно включать и отключать интерактивные функции по отдельности."
+      />
     );
   }
 
@@ -45,53 +44,47 @@ export function ChatModulesPanel({ channelId, subscribed }: Props) {
 
   if (isError || !data?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Модули чата</h2>
-        <p className={s.err} role="alert">
-          {pickFetchError(error)}
-        </p>
-      </section>
+      <Panel title="Модули чата">
+        <Alert tone="danger">{pickFetchError(error)}</Alert>
+      </Panel>
     );
   }
 
   return (
-    <section className={s.panel} aria-label="Модули чата">
-      <h2 className={s.title}>Модули чата</h2>
-      <p className={s.lead}>
-        Включайте и отключайте интерактив по каналу. Управление командами <code className={s.code}>!baka on</code> /{" "}
-        <code className={s.code}>!baka off</code> и <code className={s.code}>!timer</code> остаются в чате и не зависят от этих переключателей.
-      </p>
+    <Panel
+      title="Модули чата"
+      description={
+        <>
+          Включайте и отключайте интерактив по каналу. Управление командами{" "}
+          <Code>!baka on</Code> / <Code>!baka off</Code> и <Code>!timer</Code>{" "}
+          остаются в чате и не зависят от этих переключателей.
+        </>
+      }
+    >
       <div className={s.list}>
-        {data.modules.map((mod) => {
-          const rowBusy = patchingModuleId === mod.id;
-          return (
-            <div key={mod.id} className={s.row}>
-              <div className={s.meta}>
-                <p className={s.moduleTitle}>{mod.title}</p>
-                <p className={s.desc}>{mod.description}</p>
-              </div>
-              <button
-                type="button"
-                className={`${s.toggle} ${mod.enabled ? s.toggleOn : s.toggleOff}`}
-                disabled={patchingModuleId !== null}
-                aria-pressed={mod.enabled}
-                onClick={() => {
-                  setPatchingModuleId(mod.id);
-                  void patchModule({
-                    channelId,
-                    moduleId: mod.id,
-                    enabled: !mod.enabled,
-                  })
-                    .unwrap()
-                    .finally(() => setPatchingModuleId(null));
-                }}
-              >
-                {rowBusy ? "…" : mod.enabled ? "Вкл." : "Выкл."}
-              </button>
+        {data.modules.map((mod) => (
+          <div key={mod.id} className={s.row}>
+            <div className={s.meta}>
+              <p className={s.desc}>{mod.description}</p>
             </div>
-          );
-        })}
+            <Switch
+              checked={mod.enabled}
+              onChange={(checked) => {
+                setPatchingModuleId(mod.id);
+                void patchModule({
+                  channelId,
+                  moduleId: mod.id,
+                  enabled: checked,
+                })
+                  .unwrap()
+                  .finally(() => setPatchingModuleId(null));
+              }}
+              label={mod.title}
+              disabled={patchingModuleId !== null}
+            />
+          </div>
+        ))}
       </div>
-    </section>
+    </Panel>
   );
 }

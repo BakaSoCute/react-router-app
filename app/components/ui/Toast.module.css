@@ -1,0 +1,115 @@
+/* Toast — временные уведомления */
+
+.toastRegion {
+  position: fixed;
+  bottom: var(--space-4);
+  right: var(--space-4);
+  z-index: 500;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100vw - var(--space-4) * 2));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+  animation: toast-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-raised);
+}
+
+.toastOut {
+  animation: toast-out 0.2s ease forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.toastSuccess {
+  background: var(--surface-2);
+  border-color: var(--color-ok-border);
+}
+
+.toastError {
+  background: var(--surface-2);
+  border-color: var(--color-err-border);
+}
+
+.toastInfo {
+  background: var(--surface-2);
+  border-color: var(--color-info-border);
+}
+
+.toastIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toastSuccess .toastIcon { color: var(--color-ok); }
+.toastError .toastIcon { color: var(--color-err); }
+.toastInfo .toastIcon { color: var(--color-info); }
+
+.toastBody {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.toastClose {
+  flex-shrink: 0;
+  margin-top: -2px;
+  margin-right: -4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.toastClose:hover {
+  color: var(--text-primary);
+}
+
+@media (max-width: 480px) {
+  .toastRegion {
+    bottom: var(--space-3);
+    right: var(--space-3);
+    left: var(--space-3);
+    max-width: none;
+  }
+
+  .toast {
+    width: 100%;
+  }
+}

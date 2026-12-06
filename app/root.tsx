@@ -6,6 +6,8 @@ import { store } from "./store/store";
 import { Navigation } from "./Navigate";
 import { useAuth } from "./hooks/useAuth";
 import { HydrateFallback } from "./components/HydrateFallback";
+import { ToastProvider } from "./components/ui/Toast";
+import { ConfirmDialog } from "./components/ui/ConfirmDialog";
 
 export { Layout } from "./Layout";
 export { HydrateFallback };
@@ -22,7 +24,10 @@ function RouteLoader({ message = "Загрузка…" }: { message?: string }) 
 export default function Root() {
   return (
     <Provider store={store}>
-      <App />
+      <ToastProvider>
+        <App />
+        <ConfirmDialog />
+      </ToastProvider>
     </Provider>
   );
 }

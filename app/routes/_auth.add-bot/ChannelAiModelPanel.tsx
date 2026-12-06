@@ -1,6 +1,6 @@
 import { useGetChannelAiModelQuery } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
-import s from "./ChannelAiModelPanel.module.css";
+import { Alert, Panel } from "~/components/ui";
 
 type Props = {
   channelId: string;
@@ -30,10 +30,7 @@ export function ChannelAiModelPanel({ channelId, subscribed }: Props) {
 
   if (!subscribed) {
     return (
-      <section className={s.panel} aria-label="AI-модель">
-        <h2 className={s.title}>AI-модель</h2>
-        <p className={s.muted}>Подключите бота, чтобы увидеть модель, заданную на сервере.</p>
-      </section>
+      <Panel title="AI-модель" description="Подключите бота, чтобы увидеть модель, заданную на сервере." />
     );
   }
 
@@ -43,12 +40,9 @@ export function ChannelAiModelPanel({ channelId, subscribed }: Props) {
 
   if (isError || !data?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>AI-модель</h2>
-        <p className={s.err} role="alert">
-          {pickFetchError(error)}
-        </p>
-      </section>
+      <Panel title="AI-модель">
+        <Alert tone="danger" live>{pickFetchError(error)}</Alert>
+      </Panel>
     );
   }
 
@@ -57,18 +51,17 @@ export function ChannelAiModelPanel({ channelId, subscribed }: Props) {
     `${data.provider} / ${data.model}`;
 
   return (
-    <section className={s.panel} aria-label="AI-модель">
-      <h2 className={s.title}>AI-модель</h2>
-      <p className={s.lead}>
-        Модель задаётся на сервере и не меняется из панели (ограничение площадки / единый DeepSeek).
-      </p>
-      <p className={s.hint}>
-        Текущая: <strong>{catalogLabel}</strong>
+    <Panel
+      title="AI-модель"
+      description="Модель задаётся на сервере и не меняется из панели (ограничение площадки / единый DeepSeek)."
+    >
+      <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+        Текущая: <strong style={{ color: "var(--text-primary)" }}>{catalogLabel}</strong>
         {data.isDefault ? " · значение по умолчанию" : null}
       </p>
-      <p className={s.hint}>
+      <p style={{ margin: "0.25rem 0 0", fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
         {data.provider} / {data.model}
       </p>
-    </section>
+    </Panel>
   );
 }

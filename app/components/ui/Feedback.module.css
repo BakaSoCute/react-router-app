@@ -1,0 +1,191 @@
+/* Badge, Alert, Code, EmptyState */
+
+/* ------------------------------------------------------------------ Badge */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.2rem var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badgeNeutral {
+  background: var(--surface-3);
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+.badgeAccent {
+  background: var(--accent-dim);
+  border-color: var(--border-accent);
+  color: var(--accent-text);
+}
+
+.badgeSuccess {
+  background: var(--color-ok-bg);
+  border-color: var(--color-ok-border);
+  color: var(--color-ok);
+}
+
+.badgeWarning {
+  background: var(--color-warn-bg);
+  border-color: var(--color-warn-border);
+  color: var(--color-warn);
+}
+
+.badgeDanger {
+  background: var(--color-err-bg);
+  border-color: var(--color-err-border);
+  color: var(--color-err);
+}
+
+.badgeInfo {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info);
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dotPulse {
+  animation: badge-dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes badge-dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ------------------------------------------------------------------ Alert */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.alertInfo {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--text-secondary);
+}
+
+.alertSuccess {
+  background: var(--color-ok-bg);
+  border-color: var(--color-ok-border);
+  color: var(--text-secondary);
+}
+
+.alertWarning {
+  background: var(--color-warn-bg);
+  border-color: var(--color-warn-border);
+  color: var(--text-secondary);
+}
+
+.alertDanger {
+  background: var(--color-err-bg);
+  border-color: var(--color-err-border);
+  color: var(--text-secondary);
+}
+
+.alertIcon {
+  flex-shrink: 0;
+  margin-top: 0.1em;
+}
+
+.alertInfo .alertIcon { color: var(--color-info); }
+.alertSuccess .alertIcon { color: var(--color-ok); }
+.alertWarning .alertIcon { color: var(--color-warn); }
+.alertDanger .alertIcon { color: var(--color-err); }
+
+.alertBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.alertTitle {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.alertText {
+  margin: 0;
+}
+
+.alertActions {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------- Code */
+
+.code {
+  padding: 0.1em 0.4em;
+  border-radius: 0.3rem;
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-code);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------- EmptyState */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-default);
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 32rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}

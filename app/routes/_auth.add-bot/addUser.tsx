@@ -20,6 +20,8 @@ import {
   IconShield,
   IconTimer,
 } from "~/components/icons";
+import { Button, Field, Panel, Select, Code, Alert, useToast } from "~/components/ui";
+import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
 import s from "./addUser.module.css";
 import { BotStatusPanel } from "./BotStatusPanel";
 import { VariablesReference } from "~/features/commands/VariablesReference";
@@ -47,7 +49,7 @@ const ModerationPanel = lazy(() =>
 );
 
 function renderLazyPanel(panel: ReactNode) {
-  return <Suspense fallback={null}>{panel}</Suspense>;
+  return <Suspense fallback={<PanelSkeleton title="Загрузка…" rows={3} />}>{panel}</Suspense>;
 }
 
 type SectionId = "overview" | "modules" | "ai-prompt" | "commands" | "timers" | "clips" | "moderation";
@@ -94,6 +96,7 @@ function broadcasterTypeLabel(t: ChannelEligibilityResponse["broadcasterType"]):
 
 export default function AddUser() {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? "";
   const [selectedChannelId, setSelectedChannelId] = useState("");
   const bootstrapChannelId = selectedChannelId || userId;
@@ -184,7 +187,6 @@ export default function AddUser() {
     skip: !needEligibilityFetch,
   });
 
-  /** Bootstrap embeds eligibility without `success`; dedicated endpoint adds `success: true`. */
   const eligibility: ChannelEligibilityResponse | undefined = needsEligibilityCheck
     ? bootstrapEligibility
       ? {
@@ -222,9 +224,12 @@ export default function AddUser() {
     if (!selectedChannelId) return;
     removeState.reset();
     try {
-      await addBot({ channelId: selectedChannelId }).unwrap();
+      const result = await addBot({ channelId: selectedChannelId }).unwrap();
+      if (result.success) {
+        toast(result.message ?? "Бот подключён", "success");
+      }
     } catch {
-      /* RTK Query */
+      /* RTK Query handled below */
     }
   };
 
@@ -232,9 +237,12 @@ export default function AddUser() {
     if (!selectedChannelId) return;
     addState.reset();
     try {
-      await removeBot({ channelId: selectedChannelId }).unwrap();
+      const result = await removeBot({ channelId: selectedChannelId }).unwrap();
+      if (result.success) {
+        toast(result.message ?? "Бот отключён", "success");
+      }
     } catch {
-      /* RTK Query */
+      /* RTK Query handled below */
     }
   };
 
@@ -243,14 +251,18 @@ export default function AddUser() {
   const removeErr =
     removeState.isError && !removeState.isSuccess ? pickErrorMessage(removeState.error) : null;
 
+  // Show errors as persistent alerts, success is shown via toast
+  useEffect(() => {
+    if (addErr) toast(addErr, "error");
+  }, [addErr, toast]);
+
+  useEffect(() => {
+    if (removeErr) toast(removeErr, "error");
+  }, [removeErr, toast]);
+
   const channelSelect = (
-    <>
-      <label className={s.fieldLabel} htmlFor="channelId">
-        Канал
-      </label>
-      <select
-        id="channelId"
-        className={s.select}
+    <Field label="Канал">
+      <Select
         value={selectedChannelId}
         onChange={(e) => setSelectedChannelId(e.target.value)}
         disabled={channelsLoading || managedChannels.length === 0}
@@ -271,151 +283,117 @@ export default function AddUser() {
             </option>
           ))
         )}
-      </select>
-    </>
+      </Select>
+    </Field>
   );
 
   const connectionCard = (
-    <div className={s.card}>
-      <h2 className={s.cardTitle}>Подключение</h2>
+    <Panel title="Подключение">
       {selectedChannel ? (
         <p className={s.hint}>
           Канал: <strong>{selectedChannel.name || selectedChannel.login || selectedChannel.id}</strong>{" "}
-          (<code className={s.code}>{selectedChannel.id}</code>)
+          (<Code>{selectedChannel.id}</Code>)
         </p>
       ) : (
         <p className={s.hint}>
-          Канал: <code className={s.code}>{selectedChannelId || userId}</code>
+          Канал: <Code>{selectedChannelId || userId}</Code>
         </p>
       )}
+
       {canManageBotConnection ? (
         <>
           {needsEligibilityCheck && (
-            <div
-              className={`${s.eligibilityBox} ${
-                eligibilityLoading ? "" : eligibility?.eligible ? s.eligibilityOk : s.eligibilityFail
-              }`}
-              role="status"
-            >
+            <>
               {eligibilityLoading ? (
-                <p className={s.eligibilityTitle}>Проверка канала…</p>
+                <Alert tone="info" title="Проверка канала…" />
               ) : eligibilityFailed || !eligibility ? (
-                <>
-                  <p className={s.eligibilityTitle}>Не удалось проверить канал</p>
-                  <p className={s.eligibilityMeta}>
-                    {eligibilityFetchError
-                      ? pickApiErrorMessage(eligibilityFetchErrorObj, "Повторите позже.")
-                      : "Повторите позже."}
-                  </p>
-                  <button
-                    type="button"
-                    className={s.retryButton}
+                <Alert tone="danger" live title="Не удалось проверить канал">
+                  {eligibilityFetchError
+                    ? pickApiErrorMessage(eligibilityFetchErrorObj, "Повторите позже.")
+                    : "Повторите позже."}
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => void refetchEligibility()}
+                    style={{ display: "block", marginTop: "0.5rem" }}
                   >
                     Повторить
-                  </button>
-                </>
+                  </Button>
+                </Alert>
               ) : eligibility.eligible ? (
-                <>
-                  <p className={s.eligibilityTitle}>Канал подходит</p>
-                  <p className={s.eligibilityMeta}>
-                    {eligibility.login ? `@${eligibility.login}` : eligibility.broadcasterId} ·{" "}
-                    {broadcasterTypeLabel(eligibility.broadcasterType)}
-                    {eligibility.followerTotal !== null ? ` · ${eligibility.followerTotal} фол.` : null}
-                  </p>
-                </>
+                <Alert tone="success" title="Канал подходит">
+                  {eligibility.login ? `@${eligibility.login}` : eligibility.broadcasterId} ·{" "}
+                  {broadcasterTypeLabel(eligibility.broadcasterType)}
+                  {eligibility.followerTotal !== null ? ` · ${eligibility.followerTotal} фол.` : null}
+                </Alert>
               ) : (
-                <>
-                  <p className={s.eligibilityTitle}>Канал пока не подходит</p>
-                  <p className={s.eligibilityMeta}>
-                    Нужен Affiliate, Partner или ≥ {eligibility.minFollowers} фол.
-                    {eligibility.followerTotal !== null
-                      ? ` Сейчас: ${eligibility.followerTotal}, ${broadcasterTypeLabel(eligibility.broadcasterType)}.`
-                      : null}
-                  </p>
+                <Alert tone="warning" title="Канал пока не подходит">
+                  Нужен Affiliate, Partner или ≥ {eligibility.minFollowers} фол.
+                  {eligibility.followerTotal !== null
+                    ? ` Сейчас: ${eligibility.followerTotal}, ${broadcasterTypeLabel(eligibility.broadcasterType)}.`
+                    : null}
                   {eligibility.failureReasons.length > 0 && (
-                    <ul className={s.eligibilityList}>
+                    <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
                       {eligibility.failureReasons.map((reason) => (
                         <li key={reason}>{reason}</li>
                       ))}
                     </ul>
                   )}
-                </>
+                </Alert>
               )}
-            </div>
+            </>
           )}
 
-          {liveStatusPending ? (
-            <p className={s.hint}>Проверка статуса…</p>
-          ) : liveStatusUnavailable ? (
-            <div className={s.statusUnavailable}>
-              <p className={s.err} role="alert">
+          <div className={s.actions}>
+            {liveStatusPending ? (
+              <p className={s.hint}>Проверка статуса…</p>
+            ) : liveStatusUnavailable ? (
+              <Alert tone="danger" live title="Статус недоступен">
                 {pickApiErrorMessage(liveStatusErrorObj, "Не удалось загрузить статус бота")}
-              </p>
-              <button
-                type="button"
-                className={s.retryButton}
-                onClick={() => void refetchBotStatus()}
-              >
-                Повторить
-              </button>
-            </div>
-          ) : (
-            <div className={s.actions}>
-              {botStatus?.subscribed ? (
-                <button
-                  type="button"
-                  className={s.buttonDanger}
-                  disabled={addState.isLoading || removeState.isLoading || !selectedChannelId}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void refetchBotStatus()}
+                  style={{ display: "block", marginTop: "0.5rem" }}
+                >
+                  Повторить
+                </Button>
+              </Alert>
+            ) : (
+              botStatus?.subscribed ? (
+                <Button
+                  variant="danger"
+                  size="md"
+                  loading={removeState.isLoading}
+                  disabled={addState.isLoading || !selectedChannelId}
                   onClick={() => void handleRemove()}
                 >
-                  {removeState.isLoading ? "Отключение…" : "Отключить бота"}
-                </button>
+                  Отключить бота
+                </Button>
               ) : (
-                <button
-                  type="button"
-                  className={s.buttonPrimary}
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={addState.isLoading}
                   disabled={
-                    addState.isLoading ||
                     removeState.isLoading ||
                     !selectedChannelId ||
                     !canConnectBot
                   }
                   onClick={() => void handleAdd()}
                 >
-                  {addState.isLoading ? "Подключение…" : "Подключить бота"}
-                </button>
-              )}
-            </div>
-          )}
-
-          {addState.isSuccess && addState.data?.success && (
-            <p className={s.ok} role="status">
-              {addState.data.message ?? "Бот подключён."}
-            </p>
-          )}
-          {removeState.isSuccess && removeState.data?.success && (
-            <p className={s.ok} role="status">
-              {removeState.data.message ?? "Бот отключён."}
-            </p>
-          )}
-          {addErr && (
-            <p className={s.err} role="alert">
-              {addErr}
-            </p>
-          )}
-          {removeErr && (
-            <p className={s.err} role="alert">
-              {removeErr}
-            </p>
-          )}
+                  Подключить бота
+                </Button>
+              )
+            )}
+          </div>
         </>
       ) : (
         <p className={s.hint}>
           Подключать бота может только владелец канала. Модераторы могут просматривать настройки.
         </p>
       )}
-    </div>
+    </Panel>
   );
 
   const renderSection = () => {
