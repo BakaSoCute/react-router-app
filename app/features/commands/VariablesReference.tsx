@@ -1,38 +1,41 @@
 import { useState } from "react";
-import s from "~/routes/_auth.add-bot/CustomCommandsPanel.module.css";
+import { Button, Code } from "~/components/ui";
 import {
   COMMAND_VARIABLE_GROUPS,
   type CommandVariableGroup,
   type CommandVariableItem,
 } from "~/features/commands/commandVariables";
+import s from "./VariablesReference.module.css";
+
 export function VariablesReference() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className={s.varsBlock}>
-      <button type="button" className={s.varsToggle} onClick={() => setOpen((v) => !v)}>
+    <div className={s.block}>
+      <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
         {open ? "Скрыть справочник переменных" : "Справочник переменных — что подставится в текст"}
-      </button>
+      </Button>
       {open && (
-        <div className={s.varsDetails}>
-          <p className={s.muted}>
-            Переменные пишутся в ответе команды или в авто-сообщении как <code className={s.code}>$(имя)</code>.
-            В авто-сообщениях поля вроде <code className={s.code}>$(user)</code> и <code className={s.code}>$(query)</code>{" "}
-            пустые — нет того, кто вызвал команду. Список зрителей для <code className={s.code}>$(randomuser)</code>{" "}
+        <div className={s.details}>
+          <p className={s.desc}>
+            Переменные пишутся в ответе команды или в авто-сообщении как <Code>$(имя)</Code>.
+            В авто-сообщениях поля вроде <Code>$(user)</Code> и <Code>$(query)</Code>{" "}
+            пустые — нет того, кто вызвал команду. Список зрителей для <Code>$(randomuser)</Code>{" "}
             собирается за текущий эфир и сбрасывается после окончания стрима.
           </p>
           {COMMAND_VARIABLE_GROUPS.map((group: CommandVariableGroup) => (
-            <div key={group.title} className={s.varGroup}>
-              <p className={s.varGroupTitle}>{group.title}</p>
-              <ul className={s.varList}>
-                {group.items.map((item: CommandVariableItem) => (                  <li key={item.code} className={s.varItem}>
-                    <p className={s.varItemHead}>
-                      <code className={s.code}>{item.code}</code>
-                      <span className={s.varItemLabel}>{item.label}</span>
+            <div key={group.title} className={s.group}>
+              <p className={s.groupTitle}>{group.title}</p>
+              <ul className={s.list}>
+                {group.items.map((item: CommandVariableItem) => (
+                  <li key={item.code} className={s.item}>
+                    <p className={s.itemHead}>
+                      <Code>{item.code}</Code>
+                      <span className={s.itemLabel}>{item.label}</span>
                     </p>
-                    <p className={s.varItemDesc}>{item.description}</p>
+                    <p className={s.itemDesc}>{item.description}</p>
                     {item.example ? (
-                      <p className={s.varItemExample}>
+                      <p className={s.itemExample}>
                         Пример: <span>{item.example}</span>
                       </p>
                     ) : null}

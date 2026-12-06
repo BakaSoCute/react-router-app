@@ -5,7 +5,17 @@ import {
   usePatchClipsSettingsMutation,
 } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
-import s from "./TimersPanel.module.css";
+import {
+  Button,
+  Panel,
+  Field,
+  Input,
+  Select,
+  Code,
+  Alert,
+  useToast,
+} from "~/components/ui";
+import s from "./ClipsPanel.module.css";
 
 type Props = {
   channelId: string;
@@ -41,6 +51,7 @@ function pickFetchError(error: unknown): string {
 }
 
 export function ClipsPanel({ channelId, subscribed }: Props) {
+  const toast = useToast();
   const { data, error, isLoading, isFetching } = useGetClipsSettingsQuery(channelId, {
     skip: !channelId || !subscribed,
   });
@@ -48,7 +59,6 @@ export function ClipsPanel({ channelId, subscribed }: Props) {
 
   const [invokeLevel, setInvokeLevel] = useState<CustomCommandUserLevel>("everyone");
   const [cooldown, setCooldown] = useState("30");
-  const [patchErr, setPatchErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (data?.invokeUserLevel) setInvokeLevel(data.invokeUserLevel);
@@ -66,71 +76,57 @@ export function ClipsPanel({ channelId, subscribed }: Props) {
   const busy = patchState.isLoading || (isFetching && !data);
 
   async function handleInvokeLevelChange(level: CustomCommandUserLevel) {
-    setPatchErr(null);
     setInvokeLevel(level);
     try {
       await patchSettings({ channelId, userLevel: level }).unwrap();
     } catch (e) {
-      setPatchErr(pickFetchError(e));
+      toast(pickFetchError(e), "error");
     }
   }
 
   async function handleCooldownBlur() {
     const parsed = Number.parseInt(cooldown, 10);
     if (!Number.isInteger(parsed) || parsed < 0 || parsed > 300) {
-      setPatchErr("Кулдаун: целое число от 0 до 300 секунд.");
+      toast("Кулдаун: целое число от 0 до 300 секунд.", "error");
       return;
     }
     if (data && parsed === data.cooldownSeconds) return;
-    setPatchErr(null);
     try {
       await patchSettings({ channelId, cooldownSeconds: parsed }).unwrap();
     } catch (e) {
-      setPatchErr(pickFetchError(e));
+      toast(pickFetchError(e), "error");
     }
   }
 
   return (
-    <section className={s.panel}>
-      <h2 className={s.title}>Клипы (!clip)</h2>
-      <p className={s.lead}>
-        В чате во время стрима: <code className={s.code}>!clip</code> — клип 30 сек. с ником зрителя;{" "}
-        <code className={s.code}>!clip 45</code> — ник и 45 сек.;{" "}
-        <code className={s.code}>!clip название</code> — своё название, 30 сек.;{" "}
-        <code className={s.code}>!clip название 45</code> — название и длительность (5–60 сек.). Модуль можно
-        выключить в блоке «Модули чата».
-      </p>
+    <Panel
+      title="Клипы (!clip)"
+      description={
+        <>
+          В чате: <Code>!clip</Code> — 30 сек. с ником; <Code>!clip 45</Code> — 45 сек.;{" "}
+          <Code>!clip название</Code> — своё название; <Code>!clip название 45</Code> — название и длительность.
+          Модуль выключается в «Модулях чата».
+        </>
+      }
+    >
+      {isLoading && <Alert tone="info" title="Загрузка настроек…" />}
+      {error && <Alert tone="danger" live title="Не удалось загрузить настройки клипов." />}
 
-      {isLoading && <p className={s.lead}>Загрузка настроек…</p>}
-      {error && <p className={s.errorBox}>Не удалось загрузить настройки клипов.</p>}
-
-      <h3 className={s.sectionTitle}>Кто может вызывать !clip</h3>
-      <div className={s.form}>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="clip-invoke-level">
-            Минимальная роль в чате
-          </label>
-          <select
-            id="clip-invoke-level"
-            className={s.select}
+      <div className={s.grid}>
+        <Field label="Кто может вызывать !clip">
+          <Select
             value={invokeLevel}
             disabled={busy || isLoading}
             onChange={(e) => void handleInvokeLevelChange(e.target.value as CustomCommandUserLevel)}
           >
             {USER_LEVEL_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+              <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-        </div>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="clip-cooldown">
-            Кулдаун на зрителя (сек., 0–300)
-          </label>
-          <input
-            id="clip-cooldown"
-            className={s.input}
+          </Select>
+        </Field>
+
+        <Field label="Кулдаун на зрителя (сек., 0–300)">
+          <Input
             type="number"
             min={0}
             max={300}
@@ -139,10 +135,8 @@ export function ClipsPanel({ channelId, subscribed }: Props) {
             onChange={(e) => setCooldown(e.target.value)}
             onBlur={() => void handleCooldownBlur()}
           />
-        </div>
+        </Field>
       </div>
-
-      {patchErr && <p className={s.errorBox}>{patchErr}</p>}
-    </section>
+    </Panel>
   );
 }

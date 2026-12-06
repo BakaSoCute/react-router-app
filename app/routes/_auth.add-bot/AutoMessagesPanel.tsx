@@ -12,7 +12,20 @@ import {
   usePatchAutoMessageMutation,
 } from "~/api";
 import { PanelSkeleton } from "~/components/dashboard/PanelSkeleton";
-import s from "./CustomCommandsPanel.module.css";
+import {
+  Button,
+  Panel,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  Switch,
+  Alert,
+  EmptyState,
+  useConfirm,
+  useToast,
+} from "~/components/ui";
+import s from "./AutoMessagesPanel.module.css";
 
 type Props = {
   channelId: string;
@@ -36,10 +49,6 @@ const AUTO_RESPONSE_TYPE_OPTIONS: { value: AutoResponseType; label: string }[] =
   { value: "announcement", label: "Announcement в чате" },
 ];
 
-function autoResponseTypeLabel(type: AutoResponseType): string {
-  return AUTO_RESPONSE_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type;
-}
-
 function minutesToSeconds(minutes: number): number | null {
   if (!Number.isFinite(minutes)) return null;
   const sec = Math.round(minutes * 60);
@@ -54,6 +63,8 @@ type MessageRowProps = {
 };
 
 function MessageRow({ channelId, item, busy }: MessageRowProps) {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [draftMessage, setDraftMessage] = useState(item.message);
   const [draftMinutes, setDraftMinutes] = useState(String(Math.round(item.intervalSeconds / 60)));
@@ -82,15 +93,23 @@ function MessageRow({ channelId, item, busy }: MessageRowProps) {
         responseType: draftResponseType,
       }).unwrap();
       setEditing(false);
+      toast("Авто-сообщение сохранено", "success");
     } catch {
       /* RTK */
     }
   };
 
   const remove = async () => {
-    if (!window.confirm("Удалить авто-сообщение?")) return;
+    const ok = await confirm({
+      title: "Удалить авто-сообщение?",
+      message: "Отменить действие нельзя.",
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deleteMessage({ channelId, messageId: item.id }).unwrap();
+      toast("Авто-сообщение удалено", "success");
     } catch {
       /* RTK */
     }
@@ -109,51 +128,54 @@ function MessageRow({ channelId, item, busy }: MessageRowProps) {
       <div className={s.rowHead}>
         <div>
           <p className={s.meta}>
-            {item.enabled ? "Вкл" : "Выкл"} · каждые {Math.round(item.intervalSeconds / 60)} мин · отправок: {item.useCount}
+            {item.enabled ? "Вкл" : "Выкл"} · каждые {Math.round(item.intervalSeconds / 60)} мин · отправок:{" "}
+            {item.useCount}
             {item.liveOnly ? " · только в эфире" : ""}
             {item.minChatLines > 0 ? ` · мин. ${item.minChatLines} сообщ. в чате` : ""}
-            {` · ${autoResponseTypeLabel(item.responseType ?? "chat")}`}
+            {` · ${AUTO_RESPONSE_TYPE_OPTIONS.find((o) => o.value === (item.responseType ?? "chat"))?.label ?? item.responseType}`}
           </p>
         </div>
         <div className={s.rowActions}>
-          <button type="button" className={s.btn} disabled={rowBusy || editing} onClick={() => {
-            setDraftMessage(item.message);
-            setDraftMinutes(String(Math.round(item.intervalSeconds / 60)));
-            setDraftEnabled(item.enabled);
-            setDraftLiveOnly(item.liveOnly);
-            setDraftMinLines(String(item.minChatLines));
-            setDraftResponseType(item.responseType ?? "chat");
-            setEditing(true);
-          }}>
+          <Button
+            size="sm"
+            disabled={rowBusy || editing}
+            onClick={() => {
+              setDraftMessage(item.message);
+              setDraftMinutes(String(Math.round(item.intervalSeconds / 60)));
+              setDraftEnabled(item.enabled);
+              setDraftLiveOnly(item.liveOnly);
+              setDraftMinLines(String(item.minChatLines));
+              setDraftResponseType(item.responseType ?? "chat");
+              setEditing(true);
+            }}
+          >
             Изменить
-          </button>
-          <button type="button" className={s.btn} disabled={rowBusy} onClick={() => void toggle()}>
+          </Button>
+          <Button size="sm" disabled={rowBusy} onClick={() => void toggle()}>
             {item.enabled ? "Выключить" : "Включить"}
-          </button>
-          <button type="button" className={`${s.btn} ${s.btnDanger}`} disabled={rowBusy} onClick={() => void remove()}>
+          </Button>
+          <Button variant="danger" size="sm" disabled={rowBusy} onClick={() => void remove()}>
             Удалить
-          </button>
+          </Button>
         </div>
       </div>
+
       {!editing ? (
         <p className={s.responsePreview}>{item.message}</p>
       ) : (
         <div className={s.editBlock}>
-          <label className={s.label}>
-            Текст
-            <textarea
-              className={s.textarea}
+          <Field label="Текст">
+            <Textarea
               value={draftMessage}
               maxLength={CUSTOM_COMMAND_RESPONSE_MAX}
               onChange={(e) => setDraftMessage(e.target.value)}
               disabled={rowBusy}
             />
-          </label>
+          </Field>
+
           <div className={s.formRow}>
-            <label className={s.label}>
-              Интервал (мин)
-              <input
-                className={s.input}
+            <Field label="Интервал (мин)">
+              <Input
                 type="number"
                 min={1}
                 max={1440}
@@ -161,11 +183,9 @@ function MessageRow({ channelId, item, busy }: MessageRowProps) {
                 onChange={(e) => setDraftMinutes(e.target.value)}
                 disabled={rowBusy}
               />
-            </label>
-            <label className={s.label}>
-              Мин. сообщений в чате
-              <input
-                className={s.input}
+            </Field>
+            <Field label="Мин. сообщений в чате">
+              <Input
                 type="number"
                 min={0}
                 max={500}
@@ -173,38 +193,38 @@ function MessageRow({ channelId, item, busy }: MessageRowProps) {
                 onChange={(e) => setDraftMinLines(e.target.value)}
                 disabled={rowBusy}
               />
-            </label>
-            <label className={s.label}>
-              <span>Включено</span>
-              <input type="checkbox" checked={draftEnabled} onChange={(e) => setDraftEnabled(e.target.checked)} disabled={rowBusy} />
-            </label>
-            <label className={s.label}>
-              <span>Только в эфире</span>
-              <input type="checkbox" checked={draftLiveOnly} onChange={(e) => setDraftLiveOnly(e.target.checked)} disabled={rowBusy} />
-            </label>
+            </Field>
           </div>
-          <label className={s.label}>
-            Тип отправки
-            <select
-              className={s.select}
+
+          <div className={s.formRow}>
+            <Switch checked={draftEnabled} onChange={setDraftEnabled} label="Включено" disabled={rowBusy} />
+            <Switch checked={draftLiveOnly} onChange={setDraftLiveOnly} label="Только в эфире" disabled={rowBusy} />
+          </div>
+
+          <Field label="Тип отправки">
+            <Select
               value={draftResponseType}
               onChange={(e) => setDraftResponseType(e.target.value as AutoResponseType)}
               disabled={rowBusy}
             >
               {AUTO_RESPONSE_TYPE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
+                <option key={o.value} value={o.value}>{o.label}</option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
+
           <div className={s.rowActions}>
-            <button type="button" className={s.submit} disabled={rowBusy || !draftMessage.trim()} onClick={() => void save()}>
+            <Button
+              variant="success"
+              size="md"
+              disabled={rowBusy || !draftMessage.trim()}
+              onClick={() => void save()}
+            >
               Сохранить
-            </button>
-            <button type="button" className={s.btn} disabled={rowBusy} onClick={() => setEditing(false)}>
+            </Button>
+            <Button size="sm" disabled={rowBusy} onClick={() => setEditing(false)}>
               Отмена
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -258,22 +278,19 @@ export function AutoMessagesPanel({ channelId, subscribed }: Props) {
 
   if (isError || !data?.success) {
     return (
-      <section className={s.panel}>
-        <h2 className={s.title}>Авто-сообщения</h2>
-        <p className={s.err} role="alert">
-          {pickFetchError(error)}
-        </p>
-      </section>
+      <Panel title="Авто-сообщения">
+        <Alert tone="danger" live>{pickFetchError(error)}</Alert>
+      </Panel>
     );
   }
 
   return (
-    <section className={s.panel} aria-label="Авто-сообщения" style={{ marginTop: "1rem" }}>
-      <h2 className={s.title}>Авто-сообщения</h2>
-      <p className={s.lead}>
-        Периодическая отправка текста в чат (1–1440 мин). Поддерживаются те же переменные, что у команд. Модуль «Авто-сообщения» в «Модули чата».
-      </p>
-
+    <Panel
+      id="auto-messages"
+      title="Авто-сообщения"
+      description="Периодическая отправка текста в чат (1–1440 мин). Поддерживаются те же переменные, что у команд. Модуль включается в «Модулях чата»."
+      className={s.panelGap}
+    >
       {messages.length > 0 ? (
         <div className={s.list}>
           {messages.map((item) => (
@@ -281,58 +298,60 @@ export function AutoMessagesPanel({ channelId, subscribed }: Props) {
           ))}
         </div>
       ) : (
-        <p className={s.muted}>Нет авто-сообщений.</p>
+        <EmptyState title="Нет авто-сообщений" />
       )}
 
       {!atLimit ? (
         <div className={s.form}>
           <p className={s.formTitle}>Новое авто-сообщение</p>
-          <label className={s.label}>
-            Текст
-            <textarea
-              className={s.textarea}
+
+          <Field label="Текст">
+            <Textarea
               value={newMessage}
               maxLength={CUSTOM_COMMAND_RESPONSE_MAX}
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder="Не забудьте подписаться! $(channel)"
             />
-          </label>
+          </Field>
+
           <div className={s.formRow}>
-            <label className={s.label}>
-              Интервал (мин)
-              <input className={s.input} type="number" min={1} max={1440} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)} />
-            </label>
-            <label className={s.label}>
-              Мин. сообщений в чате
-              <input className={s.input} type="number" min={0} max={500} value={newMinLines} onChange={(e) => setNewMinLines(e.target.value)} />
-            </label>
-            <label className={s.label}>
-              <span>Только в эфире</span>
-              <input type="checkbox" checked={newLiveOnly} onChange={(e) => setNewLiveOnly(e.target.checked)} />
-            </label>
-            <label className={s.label}>
-              Тип отправки
-              <select
-                className={s.select}
-                value={newResponseType}
-                onChange={(e) => setNewResponseType(e.target.value as AutoResponseType)}
-              >
-                {AUTO_RESPONSE_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Field label="Интервал (мин)">
+              <Input type="number" min={1} max={1440} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)} />
+            </Field>
+            <Field label="Мин. сообщений в чате">
+              <Input type="number" min={0} max={500} value={newMinLines} onChange={(e) => setNewMinLines(e.target.value)} />
+            </Field>
           </div>
-          <button type="button" className={s.submit} disabled={createState.isLoading || !newMessage.trim()} onClick={() => void handleCreate()}>
+
+          <div className={s.formRow}>
+            <Switch checked={newLiveOnly} onChange={setNewLiveOnly} label="Только в эфире" />
+          </div>
+
+          <Field label="Тип отправки">
+            <Select value={newResponseType} onChange={(e) => setNewResponseType(e.target.value as AutoResponseType)}>
+              {AUTO_RESPONSE_TYPE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </Field>
+
+          <Button
+            variant="success"
+            size="md"
+            loading={createState.isLoading}
+            disabled={!newMessage.trim()}
+            onClick={() => void handleCreate()}
+          >
             Добавить
-          </button>
-          {createState.isError && <p className={s.err}>{pickFetchError(createState.error)}</p>}
+          </Button>
+
+          {createState.isError && (
+            <Alert tone="danger" live>{pickFetchError(createState.error)}</Alert>
+          )}
         </div>
       ) : (
-        <p className={s.muted}>Лимит {AUTO_MESSAGES_MAX_PER_CHANNEL} авто-сообщений.</p>
+        <Alert tone="info">Лимит {AUTO_MESSAGES_MAX_PER_CHANNEL} авто-сообщений.</Alert>
       )}
-    </section>
+    </Panel>
   );
 }
